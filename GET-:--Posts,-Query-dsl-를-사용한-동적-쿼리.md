@@ -1,3 +1,5 @@
+**컨트롤러
+
 ```java
     @GetMapping()
     public Result<List<PostWithThumbnailDto>> getPostListWithCategory(
