@@ -1,4 +1,5 @@
-`@GetMapping()
+```java
+@GetMapping()
     public Result<List<PostWithThumbnailDto>> getPostListWithCategory(
             @RequestParam int page,
             @RequestParam int perPage,
