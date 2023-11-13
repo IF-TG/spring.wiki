@@ -10,7 +10,8 @@
             @RequestParam String subCategory,
             @RequestParam Long userId) throws IllegalAccessException {
         return new Result<>(postService.findAllPostWithPostRequestDto(new RequestPostListDto(page, perPage, orderMethod, mainCategory, subCategory, userId)));
-    }`
+    }
+```
 
 ## RequestPostListDto
 <details>
@@ -87,5 +88,5 @@ public class RequestPostListDto {
                 .orElseThrow(() -> new IllegalArgumentException("Invalid subcategory selection"));
     }
 }
-`
+```
 </details>
