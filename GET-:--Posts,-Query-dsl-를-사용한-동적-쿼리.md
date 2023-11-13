@@ -12,4 +12,4 @@
         return new Result<>(postService.findAllPostWithPostRequestDto(new RequestPostListDto(page, perPage, orderMethod, mainCategory, subCategory, userId)));
     }`
 
->컨트롤러는 다음과 같다. 이때 MainCategory 
+>>컨트롤러는 다음과 같다. 이때 MainCategory 
