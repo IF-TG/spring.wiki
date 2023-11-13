@@ -1,4 +1,4 @@
-**컨트롤러
+##컨트롤러
 
 ```java
     @GetMapping()
@@ -11,3 +11,5 @@
             @RequestParam Long userId) throws IllegalAccessException {
         return new Result<>(postService.findAllPostWithPostRequestDto(new RequestPostListDto(page, perPage, orderMethod, mainCategory, subCategory, userId)));
     }`
+
+>   컨트롤러는 다음과 같다. 이때 MainCategory 
