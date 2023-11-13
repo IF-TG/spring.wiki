@@ -13,7 +13,33 @@
     }
 ```
  컨트롤러에서 받고 있는 정보는 다음과 같다. MainCategory 는 `ORIGINAL`, `SEASON`, `REGION`, `THEME`, `COMPANION`이 있으며 이 카테고리 마다 subCategory가 있다.
- 또한 OrderMethod 는 `RECOMMEND_ORDER`, `RECENT_ORDER`이 있다. 즉, MainCategory별 올 수 있는 subCategory마다 동적으로 조회하고 orderMethod 별로 동적으로 정렬해야 한다.
+ 또한 OrderMethod 는 `RECOMMEND_ORDER`, `RECENT_ORDER`이 있다. 즉, MainCategory별 올 수 있는 subCategory마다 동적으로 조회하고 orderMethod 별로 동적으로 정렬해야 한다. 모든 정렬은 내림차순으로 했다.
+
+```java
+
+ private Page<Post> findAllBySubCategory(Pageable pageable, BooleanBuilder booleanBuilder, List<OrderSpecifier<?>> orderSpecifiers, List<Long> blockedUserIdList) {
+        List<Post> findPostList = queryFactory
+                .selectFrom(post)
+                .innerJoin(post.user, user).fetchJoin()
+                .where(booleanBuilder.and(user.id.notIn(blockedUserIdList)))
+                .offset(pageable.getOffset())
+                .limit(pageable.getPageSize())
+                .orderBy(orderSpecifiers.toArray(new OrderSpecifier<?>[0]))
+                .fetch();
+
+        JPAQuery<Long> countQuery = queryFactory
+                .select(post.count())
+                .from(post)
+                .where(booleanBuilder);
+
+        return PageableExecutionUtils.getPage(findPostList, pageable, countQuery::fetchOne);
+
+    }
+
+```
+
+ 실제 쿼리를 날리는 부분은 다음과 같다. 상술한 조건문에 차단한 유저가 
+
 
 ## RequestPostListDto
 <details>
