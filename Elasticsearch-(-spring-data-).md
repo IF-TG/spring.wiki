@@ -1,6 +1,6 @@
 #### 매핑 및 세팅
 <details>
- <summary>펼치기</summary>
+ <summary>자세히 보기</summary>
 
 ```json
 
@@ -68,9 +68,9 @@
 #### 매핑 객체
 
 <details>
- <summary>펼치기</summary>
+ <summary>자세히 보기</summary>
 
-```json
+```java
 
 @Document(indexName = "e_destination")
 @Getter
@@ -95,3 +95,5 @@ public class EDestination {
 ```
 
 </details>
+
+
