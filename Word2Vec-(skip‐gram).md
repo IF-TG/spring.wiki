@@ -231,9 +231,9 @@ private double[] forwardPass(int oneHotInput) {
 
 출력노드의 활성화함수를 거치기 전 (출력노드의 입력)이다. 히든레이어의 활성화함수는 선형함수이므로 생략가능하며, 원-핫 인코딩이므로 입력 노드 하나를 제외하고는 0이다. 즉 히든 노드의 출력은 1인 입력노드 간의 연결강도이다. 때문에 임의의 출력노드의 입력은, (모든 히든노드 간의 연결강도)*(그 히든노드와 입력 노드간의 연결강도)를 모두 더한 것이다.
 
-```java
+#### 학습
 
-### 학습
+```java
 
 private void learn(double[] result, int oneHotInput, int oneHotOutput) {
         double[] delta = new double[size];
