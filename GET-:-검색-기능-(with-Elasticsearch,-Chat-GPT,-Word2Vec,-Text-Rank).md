@@ -2,7 +2,7 @@
 <details>
  <summary>사진</summary>
 
- -[전체 구조](https://github.com/IF-TG/spring/assets/47065431/b46467b2-1737-4272-87fa-d3078d57af99)
+ ![전체 구조](https://github.com/IF-TG/spring/assets/47065431/b46467b2-1737-4272-87fa-d3078d57af99)
 
 </details>
 
