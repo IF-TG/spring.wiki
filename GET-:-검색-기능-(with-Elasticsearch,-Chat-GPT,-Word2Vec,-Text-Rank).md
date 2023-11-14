@@ -12,7 +12,7 @@
 
   - tour api 에서 제공하는 키워드 검색은 단순히 데이터베이스 Like문과 비슷한 기능 정도를 제공한다. 때문에 검색 기능이 미약하다.
 
-- ![trip advisor search api](https://tripadvisor-content-api.readme.io/reference/searchforlocations)
+- [trip advisor search api](https://tripadvisor-content-api.readme.io/reference/searchforlocations)
   
   - trip advisor의 검색 기능은 머신 러닝, 등 기능은 충실하지만 페이징을 지원하지 않는다. 즉 사용자가 어떤 검색을 할 때 최대 검색 가능 개수가 10개이다.
 
