@@ -116,8 +116,14 @@ public class Word2Vec2VImpl implements Word2Vec{
 
 ```
 
+</details>
+
+<details>
+ <summary>이미지</summary>
+
 ![Skip gram](https://github.com/IF-TG/spring/assets/47065431/29e91d49-aade-4b6d-a2d9-104a7d627151)
 
+</details>
 
  Word2Vec은 크게 다음과 같이 나뉘다.
  1. CBOW는 주변 단어로 중심 단어를 예측한다.
