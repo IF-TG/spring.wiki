@@ -1,0 +1,32 @@
+## 개발 배경 및 동기
+<details>
+ <summary>개발 배경 및 동기</summary>
+본래 계획은 정보를 가져오는 tour api 에서 제공하는 검색 기능이나 trip advisor에서 제공하는 검색 기능을 제공하고자 했다.
+
+#### 문제점
+- [한국 관광 공사 tour api search api](https://www.data.go.kr/data/15101578/openapi.do#/API%20%EB%AA%A9%EB%A1%9D/searchKeyword1)
+
+  - tour api 에서 제공하는 키워드 검색은 단순히 데이터베이스 Like문과 비슷한 기능 정도를 제공한다. 때문에 검색 기능이 미약하다.
+
+- [trip advisor search api](https://tripadvisor-content-api.readme.io/reference/searchforlocations)
+  
+  - trip advisor의 검색 기능은 머신 러닝, 등 기능은 충실하지만 페이징을 지원하지 않는다. 즉 사용자가 어떤 검색을 할 때 최대 검색 가능 개수가 10개이다.
+
+즉 tour api로부터 모든 데이터를 받아와서 직접 검색 기능을 만들게 되었다. 따라서 tour api 에서 제공하는 search api 보다 검색 성능이 높아야 하며 페이징을 지원해야한다.
+
+#### 해결 방법
+ 
+검색 기능을 구현하기 위해서는 다음과 같은 문제를 해결해야 했다. 
+ 1. 사용자의 쿼리는 무엇인가?
+ 2. 사용자가 원하는 것은 무엇인가?
+ 3. 이 관광지는 무엇인가?
+
+1번 문제는 단순히 `elasticsearch` 에 사용자 입력을 작성해도 작동되지만 사용자의 쿼리를 추론하여 답하는 대화형 검색 기능을 만들어보고 싶었다. 무엇보다 `GPT` 를 쓰고싶었다.
+2번 문제는 `elasticsearch` 를 사용하였다. `elasticsearch` 는 역인덱스를 지원하고 `nori` 라는 한국어 형태소 분석도 제공한다. 때문에 스프링 데이터와 연계하여 사용하였다.
+3번 문제는 단순히 문서를 사용해도 되지만 tour api에서 오는 데이터는 
+
+</details>
+
+## Word2Vec
+
+ Word2Vec은 크게 CBOW와 skip-gram이 있는데, CBOW는 주변 단어로 중심 단어를 
