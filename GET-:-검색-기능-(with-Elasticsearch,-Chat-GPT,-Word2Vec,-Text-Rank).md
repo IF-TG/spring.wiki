@@ -39,5 +39,5 @@
 
 ## Word2Vec
 
-
+ - [word2vec](https://github.com/IF-TG/spring/wiki/Word2Vec-(skip%E2%80%90gram))
 
