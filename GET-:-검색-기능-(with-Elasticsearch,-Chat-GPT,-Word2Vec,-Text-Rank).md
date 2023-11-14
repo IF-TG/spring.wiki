@@ -1,14 +1,18 @@
+## 전체 구조
+(사진 추가 예정)
+
+
 ## 개발 배경 및 동기
 <details>
  <summary>개발 배경 및 동기</summary>
 본래 계획은 정보를 가져오는 tour api 에서 제공하는 검색 기능이나 trip advisor에서 제공하는 검색 기능을 제공하고자 했다.
 
 #### 문제점
-- [한국 관광 공사 tour api search api](https://www.data.go.kr/data/15101578/openapi.do#/API%20%EB%AA%A9%EB%A1%9D/searchKeyword1)
+- ![한국 관광 공사 tour api search api](https://www.data.go.kr/data/15101578/openapi.do#/API%20%EB%AA%A9%EB%A1%9D/searchKeyword1)
 
   - tour api 에서 제공하는 키워드 검색은 단순히 데이터베이스 Like문과 비슷한 기능 정도를 제공한다. 때문에 검색 기능이 미약하다.
 
-- [trip advisor search api](https://tripadvisor-content-api.readme.io/reference/searchforlocations)
+- ![trip advisor search api](https://tripadvisor-content-api.readme.io/reference/searchforlocations)
   
   - trip advisor의 검색 기능은 머신 러닝, 등 기능은 충실하지만 페이징을 지원하지 않는다. 즉 사용자가 어떤 검색을 할 때 최대 검색 가능 개수가 10개이다.
 
@@ -31,4 +35,9 @@
 
 ## Word2Vec
 
- Word2Vec은 크게 CBOW와 skip-gram이 있는데, CBOW는 주변 단어로 중심 단어를 
+ Word2Vec은 크게 다음과 같이 나뉘다.
+ 1. CBOW는 주변 단어로 중심 단어를 예측한다.
+ 2. Skip gram은 중심 단어를 통해 주변 단어를 예측한다.
+
+word2Vec는 위와 같은 과정을 통해 결과적으로 단어들을 의미상의 벡터로 표현할 수 있다.
+이 프로젝트는 의미 부분에서는 skip gram이 더 효과가 좋다고 하여 skip gram을 이용하였다. [출처](https://arxiv.org/pdf/1301.3781.pdf%C3%AC%E2%80%94%20%C3%AC%E2%80%9E%C5%93)(p. 7)
