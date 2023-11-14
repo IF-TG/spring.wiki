@@ -142,23 +142,40 @@ word2Vec는 위와 같은 과정을 통해 결과적으로 단어들을 의미�
         size = morpheme.getWordIdxMap().size();
         List<String> nounList = morpheme.findAllNounByDestination();
         initArray();
-        double  e=1;
         for (int i = 0; i<epoch; i++){
             learningWeight(nounList);
             System.out.println("w1 > " + hiddenOutputWeight[0][0]);
             System.out.println("w2 > " + inputHiddenWeight[0][0]);
             System.out.println("epoch > " + i);
-            if (i%10==0){
-                double e2 = Arrays.stream(forwardPass(0)).sum();
-                if (Math.abs(e2-e)<0.0001)break;
-                e = e2;
-            }
         }
     }
 
 ```
 
-~~출력문은 발산 확인용으로 넣었다.~~
+~~출력문은 발산 확인용으로 넣었다.~~ 
 morpheme은 komoran 형태소 분석 라이브러리를 사용해 데이터로부터 명사를 모은 사전을 만드는 클래스이다. `initArray()`는 [히든 노드 개수][사전 크기] 크기의 배열 2개를 작은 랜덤값으로 초기화하고 epoch만큼 연결강도를 학습시킨다. 
+
+```java
+
+private void learningWeight(List<String> nounList) {
+        for (int i = 0; i< nounList.size()-windowSize; i++){
+            int startWindow = Math.max(0, i-windowSize);
+            int endWindow = Math.min(nounList.size(), i+windowSize+1);
+            int windowIdx = switch (i) {
+                case 0 -> 0;
+                case 1 -> 1;
+                default -> startWindow+windowSize;
+            };
+            int oneHotInput = morpheme.getIdx(nounList.get(windowIdx));
+            for (int j = startWindow; j<endWindow; j++){
+                if (j == windowIdx) continue;
+                int oneHotOutput = morpheme.getIdx(nounList.get(j));
+                double[] result = forwardPassWithSoftmax(oneHotInput);
+                learn(result, oneHotInput, oneHotOutput);
+            }
+        }
+    }
+
+```
 
 
