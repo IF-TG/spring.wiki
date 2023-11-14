@@ -137,7 +137,7 @@ word2Vec는 위와 같은 과정을 통해 결과적으로 단어들을 의미�
 
 skip gram은 히든레이어의 활성화함수로 선형함수를 쓰며 출력 레이어에서 softmax를 사용하며 계산의 용이성과 오차가 잘 반영되는 cross-entropy를 사용한다.
 
-### 시작
+#### 시작
 
 ```java
 
@@ -158,6 +158,8 @@ skip gram은 히든레이어의 활성화함수로 선형함수를 쓰며 출력
 
 ~~출력문은 발산 확인용으로 넣었다.~~ 
 morpheme은 komoran 형태소 분석 라이브러리를 사용해 데이터로부터 명사를 모은 사전을 만드는 클래스이다. `initArray()`는 [히든 노드 개수][사전 크기] 크기의 배열 2개를 작은 랜덤값으로 초기화하고 epoch만큼 연결강도를 학습시킨다. 
+
+#### 타겟 노드, 입력 노드 설정
 
 ```java
 
@@ -184,6 +186,8 @@ private void learningWeight(List<String> nounList) {
 
 window 범위, 중심 단어 인덱스, 타겟값을 설정하여 계산함수 `forwardPassWithSoftmax`에 보낸다. 해당 메소드의 출력으로 데이터로부터 추출된 사전 크기(=출력노드 개수) 의 결과값이다. 해당 결과가와 타겟 단어 인덱스, 중심 단어 인덱스를 이용해 학습시킨다.
 
+#### softmax
+
 ```java
 
 public double[] forwardPassWithSoftmax(int oneHotInput){
@@ -209,6 +213,8 @@ public double[] forwardPassWithSoftmax(int oneHotInput){
 
 해당 메소드는 `forward`메소드의 결과값에 softmax를 수행하는 함수이다. 자연상수에 제곱하는 연산이 필요하기 때문에 값이 넘어갈 수 있어 모든 값들을 최대 값으로 빼준 후 계산했다. softmax는 자연상수에 해당 출력 노드의 출력값 제곱한 것을 모든 출력노드에 대해 지수상수 제곱을 더해 나눈 것이다. 따라서 결과는 0과 1사이의 값이며 모든 출력을 더하면 1이다.
 
+#### 출력
+
 ```java
 
 private double[] forwardPass(int oneHotInput) {
@@ -226,6 +232,8 @@ private double[] forwardPass(int oneHotInput) {
 출력노드의 활성화함수를 거치기 전 (출력노드의 입력)이다. 히든레이어의 활성화함수는 선형함수이므로 생략가능하며, 원-핫 인코딩이므로 입력 노드 하나를 제외하고는 0이다. 즉 히든 노드의 출력은 1인 입력노드 간의 연결강도이다. 때문에 임의의 출력노드의 입력은, (모든 히든노드 간의 연결강도)*(그 히든노드와 입력 노드간의 연결강도)를 모두 더한 것이다.
 
 ```java
+
+### 학습
 
 private void learn(double[] result, int oneHotInput, int oneHotOutput) {
         double[] delta = new double[size];
