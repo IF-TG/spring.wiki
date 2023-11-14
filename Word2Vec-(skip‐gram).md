@@ -25,6 +25,9 @@ public class Word2Vec2VImpl implements Word2Vec{
         List<String> nounList = morpheme.findAllNounByDestination();
         initArray();
         for (int i = 0; i<epoch; i++){
+            System.out.println("w1 > " + hiddenOutputWeight[0][0]);
+            System.out.println("w2 > " + inputHiddenWeight[0][0]);
+            System.out.println("epoch > " + i);
             learningWeight(nounList);
         }
     }
