@@ -135,3 +135,30 @@ public class Word2Vec2VImpl implements Word2Vec{
 word2Vec는 위와 같은 과정을 통해 결과적으로 단어들을 의미상의 벡터로 표현할 수 있다.
 이 프로젝트는 의미 부분에서는 skip gram이 더 효과가 좋다고 하여 skip gram을 이용하였다. [출처](https://arxiv.org/pdf/1301.3781.pdf%C3%AC%E2%80%94%20%C3%AC%E2%80%9E%C5%93)(p. 7)
 
+```java
+
+@Override
+    public void initData(){
+        size = morpheme.getWordIdxMap().size();
+        List<String> nounList = morpheme.findAllNounByDestination();
+        initArray();
+        double  e=1;
+        for (int i = 0; i<epoch; i++){
+            learningWeight(nounList);
+            System.out.println("w1 > " + hiddenOutputWeight[0][0]);
+            System.out.println("w2 > " + inputHiddenWeight[0][0]);
+            System.out.println("epoch > " + i);
+            if (i%10==0){
+                double e2 = Arrays.stream(forwardPass(0)).sum();
+                if (Math.abs(e2-e)<0.0001)break;
+                e = e2;
+            }
+        }
+    }
+
+```
+
+~~출력문은 발산 확인용으로 넣었다.~~
+morpheme은 komoran 형태소 분석 라이브러리를 사용해 데이터로부터 명사를 모은 사전을 만드는 클래스이다. `initArray()`는 [히든 노드 개수][사전 크기] 크기의 배열 2개를 작은 랜덤값으로 초기화하고 epoch만큼 연결강도를 학습시킨다. 
+
+
