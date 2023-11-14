@@ -137,6 +137,8 @@ word2Vec는 위와 같은 과정을 통해 결과적으로 단어들을 의미�
 
 skip gram은 히든레이어의 활성화함수로 선형함수를 쓰며 출력 레이어에서 softmax를 사용하며 계산의 용이성과 오차가 잘 반영되는 cross-entropy를 사용한다.
 
+### 시작
+
 ```java
 
 @Override
