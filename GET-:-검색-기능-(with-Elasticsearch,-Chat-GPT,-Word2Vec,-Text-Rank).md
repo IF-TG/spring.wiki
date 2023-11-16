@@ -45,22 +45,3 @@
 
  - [word2vec](https://github.com/IF-TG/spring/wiki/Word2Vec-(skip%E2%80%90gram))
 
-## 그 외
-
-#### Service
-
-```java
-
-@Override
-    public List<ResponseEDestinationDto> findAllByKeyword(Long userId, String keyword, Pageable pageable){
-        ResponseFindEDestinationList response = findEDestinationList(keyword, pageable);
-        List<EDestination> eDestinationList = response.getEDestinationList();
-        List<Long> destinationScrapIdList = destinationScrapRepository.findAllWithDestinationByUserId(userId)
-                                                                      .stream().map(ds->ds.getDestination().getId()).toList();
-        new Thread(()->saveSearchHistory(keyword, userId)).start();
-        return getResponseEDestinationDtoList(response, eDestinationList, destinationScrapIdList);
-    }
-
-```
-
-검색 기능은 elasticsearch를 사용한 검색 기능과 함께 스크랩한 관광지들과 유저의 검색 기록을 저장하고 dto로 변환시킨다. 이때 검색기록은 다른 곳에서 문제가 발생하더라도  저장하고 싶어 별도의 쓰레드로 선언하여 실행했다.
