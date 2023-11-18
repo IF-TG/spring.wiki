@@ -252,19 +252,27 @@ public class EDestinationCustomRepository {
     private final ElasticsearchOperations elasticsearchOperations;
 
     public List<EDestination> findAllByUserKeywordAndGPTKeywordList(String userKeyword, List<String> gptKeywordList, Pageable pageable){
-        Query multiMatchQuery = NativeQuery.builder()
-                .withQuery(
-                        q-> q.multiMatch(MultiMatchQuery.of(builder->
-                                builder
-                                        .query(userKeyword)
-                                        .fields("title^2", "info", "blind_info", "address")
-                                        .boost(1.5f)
-                                        .operator(Operator.Or)
-                                        .type(TextQueryType.MostFields)
-                        ))
-                ).getQuery();
+        Query multiMatchQuery = getUserKeywordQuery(userKeyword);
+        List<Query> keywordMatchQueryList = getGptKeywordQuery(gptKeywordList);
+        Query query = QueryBuilders.bool().should(multiMatchQuery).should(keywordMatchQueryList).build()._toQuery();
+        SearchHits<EDestination> response = getSearchHits(pageable, query);
+        return response.getSearchHits().stream().map(
+                SearchHit::getContent
+        ).collect(Collectors.toList());
+    }
 
+    private SearchHits<EDestination> getSearchHits(Pageable pageable, Query query) {
+        NativeQuery nativeQuery = NativeQuery.builder()
+                        .withQuery(query)
+                        .withPageable(pageable)
+                .build();
+        log.info("{}", nativeQuery.getQuery().toString());
 
+        SearchHits<EDestination> response =  elasticsearchOperations.search(nativeQuery, EDestination.class);
+        return response;
+    }
+
+    private static List<Query> getGptKeywordQuery(List<String> gptKeywordList) {
         List<Query> keywordMatchQueryList = new ArrayList<>();
         gptKeywordList.forEach(
                 keyword->
@@ -278,9 +286,25 @@ public class EDestinationCustomRepository {
                                 ).getQuery()
                         )
         );
+        return keywordMatchQueryList;
+    }
 
-        Query query = QueryBuilders.bool().should(multiMatchQuery).should(keywordMatchQueryList).build()._toQuery();
+    private static Query getUserKeywordQuery(String userKeyword) {
+        Query multiMatchQuery = NativeQuery.builder()
+                .withQuery(
+                        q-> q.multiMatch(MultiMatchQuery.of(builder->
+                                builder
+                                        .query(userKeyword)
+                                        .fields("title^2", "info", "blind_info", "address")
+                                        .boost(1.5f)
+                                        .operator(Operator.Or)
+                                        .type(TextQueryType.MostFields)
+                        ))
+                ).getQuery();
+        return multiMatchQuery;
+    }
 
+}
         NativeQuery nativeQuery = NativeQuery.builder()
                         .withQuery(query)
                         .withPageable(pageable)
@@ -302,6 +326,23 @@ public class EDestinationCustomRepository {
 
 ```java
 
+public List<EDestination> findAllByUserKeywordAndGPTKeywordList(String userKeyword, List<String> gptKeywordList, Pageable pageable){
+        Query multiMatchQuery = getUserKeywordQuery(userKeyword);
+        List<Query> keywordMatchQueryList = getGptKeywordQuery(gptKeywordList);
+        Query query = QueryBuilders.bool().should(multiMatchQuery).should(keywordMatchQueryList).build()._toQuery();
+        SearchHits<EDestination> response = getSearchHits(pageable, query);
+        return response.getSearchHits().stream().map(
+                SearchHit::getContent
+        ).collect(Collectors.toList());
+    }
+
+```
+
+
+
+
+```java
+
  Query multiMatchQuery = NativeQuery.builder()
                 .withQuery(
                         q-> q.multiMatch(MultiMatchQuery.of(builder->
@@ -317,3 +358,4 @@ public class EDestinationCustomRepository {
 ```
 
 먼저 multi match 를 사용하기 위해서 `NativeQuery`를 사용하였다. [NativeQuery](https://moondooo.tistory.com/2) 사용자가 결과 값을 예상하고 검색했을 때를 위하여 `title`을 더 중요하게 다루며 해당 multi match 는 다른 추가적인 쿼리보다 1.5배 더 중요하게 설정하였다. multi match의 기본 타입인 `BestFields`는 가장 잘 매칭되는 필드를 기준으로 매칭되는데 GPT 답변으로 오는 키워드가 제대로 반영되지 않을 가능성이 있다. 따라서 `MostFields`를 이용해 모든 필드에 대한 score를 계산하도록 했다.
+
