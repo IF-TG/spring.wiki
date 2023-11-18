@@ -37,6 +37,8 @@
 
 </details>
 
+## 구현
+
 ### Service 
 
 <details>
@@ -167,7 +169,7 @@ private ResponseFindEDestinationList findEDestinationList(String keyword, Pageab
             relatedKeywordList = chatGptRelatedKeywordListMap.get(keyword).getKeywordList();
             isGptRelated = true;
         }else{
-            new Thread(()->chatGptRelatedKeywordListMap.put(keyword, new RelatedKeyword(chatGPT.findRelatedKeywords(keyword), LocalTime.now()))).start();
+            chatGPT.findRelatedKeywords(keyword).thenApply(result->chatGptRelatedKeywordListMap.put(keyword, new RelatedKeyword(result, LocalTime.now())));
             relatedKeywordList = new ArrayList<>();
         }
         List<EDestination> eDestinationList = eDestinationCustomRepository.findAllByUserKeywordAndGPTKeywordList(keyword, relatedKeywordList , pageable);
@@ -176,16 +178,34 @@ private ResponseFindEDestinationList findEDestinationList(String keyword, Pageab
 
 ```
 
-elasticsearch로부터 관광지들을 검색하는 부분이다. gpt의 답변을 가져오는 것은 동적으로 실행되기 때문에 클라이언트에게 이를 알리기 위해서 `isGptRelated`가 존재한다. GPT를 사용하는 방법은 다음 링크에 설명되어있다. 링크<<업데이트할 것>>. 최종적으로 `EDestinationCustomRepository`에서 `findAllByUserKeywordAndGPTKeywordList`를 호출해 검색을 실행한다.
+elasticsearch로부터 관광지들을 검색하는 부분이다. gpt의 답변을 가져오는 것은 비동기로 실행되기 때문에 클라이언트에게 이를 알리기 위해서 `isGptRelated`가 존재한다. 최종적으로 `EDestinationCustomRepository`에서 `findAllByUserKeywordAndGPTKeywordList`를 호출해 검색을 실행한다.
 
-## Elasticsearch
+<details>
+ <summary>gpt 속도 극복</summary>
+
+![image](https://github.com/IF-TG/spring/assets/47065431/2b198867-5e11-4c15-8c98-5abf4aaeaed6)
+
+**GPT 답변은 약 3초의 시간이 걸린다.**
+
+```java
+
+    private final Map<String, RelatedKeyword> chatGptRelatedKeywordListMap = new HashMap<>();
+
+```
+
+먼저 사용자의 쿼리가 들어오면 해당 쿼리가 map에 존재하는지 확인한다. map에 존재한다면 `RelatedKeyword`로 부터 GPT가 답변한 키워드 List들을 반환한다. 반대로 존재하지 않는다면 GPT에 비동기 요청하여 답변을 받아와 map에 넣는다. 때문에 이미 다른 누군가가 같은 쿼리를 하지 않는 이상 처음 사용자의 요청에서는 GPT의 답변의 효과를 보지 못한다. 대신 GPT의 답변이 받아와서 map에 저장된다면 유저가 다음 페이지를 요청하거나 클라이언트로부터 gpt가 반영된 답변(`isGptRelated')을 받을 때까지 요청해야한다. 이로인해 사용자는 처음에는 자신의 쿼리로 단순히 검색한 결과값을 받으며 이후에 gpt가 반영된 결과를 받아 속도를 계선할 수 있다. **추후 radius의 사용을 고려중입니다.**
+
+</details>
+
+
+
+### Elasticsearch
  - [elasticsearch](https://github.com/IF-TG/spring/wiki/Elasticsearch-(-spring-data-))
 
-## Chat GPT
+### Chat GPT
 
-## Text Rank
+### Text Rank
 
-## Word2Vec
+### Word2Vec
 
  - [word2vec](https://github.com/IF-TG/spring/wiki/Word2Vec-(skip%E2%80%90gram))
-
