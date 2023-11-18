@@ -105,13 +105,13 @@ public class EDestination {
 
 @Service
 @RequiredArgsConstructor
-@Transactional
+@Transactional(readOnly = true)
 @Slf4j
 public class DestinationSearchServiceImpl implements DestinationSearchService{
     private final ChatGPT chatGPT;
     private final EDestinationCustomRepository eDestinationCustomRepository;
     private final Map<String, RelatedKeyword> chatGptRelatedKeywordListMap = new HashMap<>();
-    private final SearchHistoryRepository searchHistoryRepository;
+    private final UserSearchService userSearchService;
     private final UserRepository userRepository;
     private final DestinationScrapRepository destinationScrapRepository;
     private final int fixedRate = 600000;
@@ -136,28 +136,34 @@ public class DestinationSearchServiceImpl implements DestinationSearchService{
     }
     @Override
     public List<ResponseEDestinationDto> findAllByKeyword(Long userId, String keyword, Pageable pageable){
+        saveSearchHistory(userId, keyword);
         ResponseFindEDestinationList response = findEDestinationList(keyword, pageable);
         List<EDestination> eDestinationList = response.getEDestinationList();
         List<Long> destinationScrapIdList = destinationScrapRepository.findAllWithDestinationByUserId(userId)
                                                                       .stream().map(ds->ds.getDestination().getId()).toList();
-        new Thread(()->saveSearchHistory(keyword, userId)).start();
-        return eDestinationList.stream().map(ed->ResponseEDestinationDto.builder()
-                                                                        .id(ed.getId())
-                                                                        .title(ed.getTitle())
-                                                                        .thumbnailUrl(ed.getThumbnailUrl())
-                                                                        .address(ed.getAddress())
-                                                                        .largeCategory(ed.getCategory().getLargeCategory().getValue())
-                                                                        .middleCategory(ed.getCategory().getMiddleCategory().getValue())
-                                                                        .smallCategory(ed.getCategory().getSmallCategory().getValue())
-                                                                        .contentType(ed.getContentType())
-                                                                        .isScraped(destinationScrapIdList.contains(ed.getId()))
-                                                                        .isGptRelated(response.isGptRelated)
-                                                                        .build()).toList();
+        return getResponseEDestinationDtoList(response, eDestinationList, destinationScrapIdList);
     }
-    private void saveSearchHistory(String keyword, Long userId) {
-        User user = userRepository.findById(userId).orElseThrow(()->new NotFoundException("not found user"));
-        searchHistoryRepository.save(new SearchHistory(user, keyword));
+
+    private void saveSearchHistory(Long userId, String keyword) {
+        User user = userRepository.findById(userId).orElseThrow(()->new IllegalArgumentException("not found user"));
+        userSearchService.saveKeywordHistory(user, keyword);
     }
+
+    private static List<ResponseEDestinationDto> getResponseEDestinationDtoList(ResponseFindEDestinationList response, List<EDestination> eDestinationList, List<Long> destinationScrapIdList) {
+        return eDestinationList.stream().map(ed -> ResponseEDestinationDto.builder()
+                                                                          .id(ed.getId())
+                                                                          .title(ed.getTitle())
+                                                                          .thumbnailUrl(ed.getThumbnailUrl())
+                                                                          .address(ed.getAddress())
+                                                                          .largeCategory(ed.getCategory().getLargeCategory().getValue())
+                                                                          .middleCategory(ed.getCategory().getMiddleCategory().getValue())
+                                                                          .smallCategory(ed.getCategory().getSmallCategory().getValue())
+                                                                          .contentType(ed.getContentType())
+                                                                          .isScraped(destinationScrapIdList.contains(ed.getId()))
+                                                                          .isGptRelated(response.isGptRelated)
+                                                                          .build()).toList();
+    }
+
 
     @Getter
     @AllArgsConstructor
@@ -172,7 +178,7 @@ public class DestinationSearchServiceImpl implements DestinationSearchService{
             relatedKeywordList = chatGptRelatedKeywordListMap.get(keyword).getKeywordList();
             isGptRelated = true;
         }else{
-            new Thread(()->chatGptRelatedKeywordListMap.put(keyword, new RelatedKeyword(chatGPT.findRelatedKeywords(keyword), LocalTime.now()))).start();
+            chatGPT.findRelatedKeywords(keyword).thenApply(result->chatGptRelatedKeywordListMap.put(keyword, new RelatedKeyword(result, LocalTime.now())));
             relatedKeywordList = new ArrayList<>();
         }
         List<EDestination> eDestinationList = eDestinationCustomRepository.findAllByUserKeywordAndGPTKeywordList(keyword, relatedKeywordList , pageable);
@@ -198,17 +204,18 @@ public class DestinationSearchServiceImpl implements DestinationSearchService{
 
  @Override
     public List<ResponseEDestinationDto> findAllByKeyword(Long userId, String keyword, Pageable pageable){
+        saveSearchHistory(userId, keyword);
         ResponseFindEDestinationList response = findEDestinationList(keyword, pageable);
         List<EDestination> eDestinationList = response.getEDestinationList();
         List<Long> destinationScrapIdList = destinationScrapRepository.findAllWithDestinationByUserId(userId)
                                                                       .stream().map(ds->ds.getDestination().getId()).toList();
-        saveSearchHistory(keyword, userId);
-        return getResponseEDestinationDtoList(eDestinationList);
+        return getResponseEDestinationDtoList(response, eDestinationList, destinationScrapIdList);
     }
 
 ```
 
-컨트롤러에서 키워드와 데이터베이스상에서의 유저 아이디를 받아 검색하는 기능을 수행한다. `findEDestinationList` 는 elasticsearch를 이용해 관련된 관광지를 검색한다. 또한 `destinationScrapIdList`에 유저가 스크랩한 관광지들의 `id`를 가져와 클라이언트에게 반환할 dto를 만드는 과정에 사용한다. << 업데이트 할 것 : 트랜잭션 변경 >>
+컨트롤러에서 키워드와 데이터베이스상에서의 유저 아이디를 받아 검색하는 기능을 수행한다. `findEDestinationList` 는 elasticsearch를 이용해 관련된 관광지를 검색한다. 또한 `destinationScrapIdList`에 유저가 스크랩한 관광지들의 `id`를 가져와 클라이언트에게 반환할 dto를 만드는 과정에 사용한다. `saveSearchHistory`는 `    @Transactional(propagation = Propagation.REQUIRES_NEW)`를 사용하여 검색에 오류가 발생하더라도 롤백되지 않고 저장해 문제가 되는 검색기록을 알 수 있도록 했다.
+
 
 ```java
  
@@ -228,7 +235,7 @@ private ResponseFindEDestinationList findEDestinationList(String keyword, Pageab
 
 ```
 
-elasticsearch로부터 관광지드릉르 검색하는 부분이다. gpt의 답변을 가져오는 것은 동적으로 실행되기 때문에 클라이언트에게 이를 알리기 위해서 `isGptRelated`가 존재한다. GPT를 사용하는 방법은 다음 링크에 설명되어있다. 링크<<업데이트할 것>>. 최종적으로 `EDestinationCustomRepository`에서 `findAllByUserKeywordAndGPTKeywordList`를 호출해 검색을 실행한다.
+elasticsearch로부터 관광지들을 검색하는 부분이다. gpt의 답변을 가져오는 것은 동적으로 실행되기 때문에 클라이언트에게 이를 알리기 위해서 `isGptRelated`가 존재한다. GPT를 사용하는 방법은 다음 링크에 설명되어있다. 링크<<업데이트할 것>>. 최종적으로 `EDestinationCustomRepository`에서 `findAllByUserKeywordAndGPTKeywordList`를 호출해 검색을 실행한다.
 
 ### repository
 
