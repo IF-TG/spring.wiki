@@ -214,7 +214,7 @@ public class DestinationSearchServiceImpl implements DestinationSearchService{
 
 ```
 
-컨트롤러에서 키워드와 데이터베이스상에서의 유저 아이디를 받아 검색하는 기능을 수행한다. `findEDestinationList` 는 elasticsearch를 이용해 관련된 관광지를 검색한다. 또한 `destinationScrapIdList`에 유저가 스크랩한 관광지들의 `id`를 가져와 클라이언트에게 반환할 dto를 만드는 과정에 사용한다. `saveSearchHistory`는 `    @Transactional(propagation = Propagation.REQUIRES_NEW)`를 사용하여 검색에 오류가 발생하더라도 롤백되지 않고 저장해 문제가 되는 검색기록을 알 수 있도록 했다.
+컨트롤러에서 키워드와 데이터베이스상에서의 유저 아이디를 받아 검색하는 기능을 수행한다. `findEDestinationList` 는 elasticsearch를 이용해 관련된 관광지를 검색한다. 또한 `destinationScrapIdList`에 유저가 스크랩한 관광지들의 `id`를 가져와 클라이언트에게 반환할 dto를 만드는 과정에 사용한다. `saveSearchHistory`는 `@Transactional(propagation = Propagation.REQUIRES_NEW)`를 사용하여 검색에 오류가 발생하더라도 롤백되지 않고 저장해 문제가 되는 검색기록을 알 수 있도록 했다.
 
 
 ```java
