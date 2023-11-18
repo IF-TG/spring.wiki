@@ -252,72 +252,53 @@ public class EDestinationCustomRepository {
     private final ElasticsearchOperations elasticsearchOperations;
 
     public List<EDestination> findAllByUserKeywordAndGPTKeywordList(String userKeyword, List<String> gptKeywordList, Pageable pageable){
-        Query multiMatchQuery = getUserKeywordQuery(userKeyword);
+        Query userQuery = getUserKeywordQuery(userKeyword);
         List<Query> keywordMatchQueryList = getGptKeywordQuery(gptKeywordList);
-        Query query = QueryBuilders.bool().should(multiMatchQuery).should(keywordMatchQueryList).build()._toQuery();
+        Query query = QueryBuilders.bool().should(userQuery).should(keywordMatchQueryList).build()._toQuery();
         SearchHits<EDestination> response = getSearchHits(pageable, query);
         return response.getSearchHits().stream().map(
                 SearchHit::getContent
         ).collect(Collectors.toList());
     }
 
-    private SearchHits<EDestination> getSearchHits(Pageable pageable, Query query) {
-        NativeQuery nativeQuery = NativeQuery.builder()
-                        .withQuery(query)
-                        .withPageable(pageable)
-                .build();
-        log.info("{}", nativeQuery.getQuery().toString());
-
-        SearchHits<EDestination> response =  elasticsearchOperations.search(nativeQuery, EDestination.class);
-        return response;
+    private static Query getUserKeywordQuery(String userKeyword) {
+        return NativeQuery.builder()
+                          .withQuery(
+                                                   q-> q.multiMatch(MultiMatchQuery.of(builder->
+                                                           builder
+                                                                   .query(userKeyword)
+                                                                   .fields("title^2", "info", "blind_info", "address")
+                                                                   .boost(1.5f)
+                                                                   .operator(Operator.Or)
+                                                                   .type(TextQueryType.MostFields)
+                                                   ))
+                                           ).getQuery();
     }
-
     private static List<Query> getGptKeywordQuery(List<String> gptKeywordList) {
         List<Query> keywordMatchQueryList = new ArrayList<>();
         gptKeywordList.forEach(
                 keyword->
                         keywordMatchQueryList.add(NativeQuery.builder().withQuery(
-                                q-> q.match(builder->
-                                        builder
-                                                .field("keywordList")
-                                                .query(keyword)
-                                                .operator(Operator.Or)
-                                )
+                                        q-> q.match(builder->
+                                                builder
+                                                        .field("keywordList")
+                                                        .query(keyword)
+                                                        .operator(Operator.Or)
+                                        )
                                 ).getQuery()
                         )
         );
         return keywordMatchQueryList;
     }
-
-    private static Query getUserKeywordQuery(String userKeyword) {
-        Query multiMatchQuery = NativeQuery.builder()
-                .withQuery(
-                        q-> q.multiMatch(MultiMatchQuery.of(builder->
-                                builder
-                                        .query(userKeyword)
-                                        .fields("title^2", "info", "blind_info", "address")
-                                        .boost(1.5f)
-                                        .operator(Operator.Or)
-                                        .type(TextQueryType.MostFields)
-                        ))
-                ).getQuery();
-        return multiMatchQuery;
-    }
-
-}
+    private SearchHits<EDestination> getSearchHits(Pageable pageable, Query query) {
         NativeQuery nativeQuery = NativeQuery.builder()
                         .withQuery(query)
                         .withPageable(pageable)
                 .build();
-        log.info("{}", nativeQuery.getQuery().toString());
 
         SearchHits<EDestination> response =  elasticsearchOperations.search(nativeQuery, EDestination.class);
-
-        return response.getSearchHits().stream().map(
-                SearchHit::getContent
-        ).collect(Collectors.toList());
+        return response;
     }
-
 }
 
 ```
@@ -326,10 +307,10 @@ public class EDestinationCustomRepository {
 
 ```java
 
-public List<EDestination> findAllByUserKeywordAndGPTKeywordList(String userKeyword, List<String> gptKeywordList, Pageable pageable){
-        Query multiMatchQuery = getUserKeywordQuery(userKeyword);
+ public List<EDestination> findAllByUserKeywordAndGPTKeywordList(String userKeyword, List<String> gptKeywordList, Pageable pageable){
+        Query userQuery = getUserKeywordQuery(userKeyword);
         List<Query> keywordMatchQueryList = getGptKeywordQuery(gptKeywordList);
-        Query query = QueryBuilders.bool().should(multiMatchQuery).should(keywordMatchQueryList).build()._toQuery();
+        Query query = QueryBuilders.bool().should(userQuery).should(keywordMatchQueryList).build()._toQuery();
         SearchHits<EDestination> response = getSearchHits(pageable, query);
         return response.getSearchHits().stream().map(
                 SearchHit::getContent
@@ -338,22 +319,24 @@ public List<EDestination> findAllByUserKeywordAndGPTKeywordList(String userKeywo
 
 ```
 
-
+먼저 `getUserKeywordQuery`는 multi match를 이용해서 사용자가 입력한 키워드로 검색한다. 또한 GPT의 답변으로 받은 키워드들이 존재한다면 `getGptKeywordQuery`에서 쿼리로 묶는다. 이 두 쿼리를 boolean 쿼리의 should로 묶는다. 마지막으로 페이징과 함께 검색한다.
 
 
 ```java
 
- Query multiMatchQuery = NativeQuery.builder()
-                .withQuery(
-                        q-> q.multiMatch(MultiMatchQuery.of(builder->
-                                builder
-                                        .query(userKeyword)
-                                        .fields("title^2", "info", "blind_info", "address")
-                                        .boost(1.5f)
-                                        .operator(Operator.Or)
-                                        .type(TextQueryType.MostFields)
-                        ))
-                ).getQuery();
+ private static Query getUserKeywordQuery(String userKeyword) {
+        return NativeQuery.builder()
+                          .withQuery(
+                                                   q-> q.multiMatch(MultiMatchQuery.of(builder->
+                                                           builder
+                                                                   .query(userKeyword)
+                                                                   .fields("title^2", "info", "blind_info", "address")
+                                                                   .boost(1.5f)
+                                                                   .operator(Operator.Or)
+                                                                   .type(TextQueryType.MostFields)
+                                                   ))
+                                           ).getQuery();
+    }
 
 ```
 
