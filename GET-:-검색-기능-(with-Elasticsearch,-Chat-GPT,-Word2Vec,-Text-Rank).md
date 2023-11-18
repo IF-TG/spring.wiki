@@ -69,6 +69,10 @@ public class DestinationSearchServiceImpl implements DestinationSearchService{
         public int compareTo(RelatedKeyword o) {
             return this.createdAt.compareTo(o.getCreatedAt());
         }
+
+        public void updateTime(LocalTime now) {
+            createdAt = now;
+        }
     }
 
     @Getter
@@ -118,7 +122,9 @@ public class DestinationSearchServiceImpl implements DestinationSearchService{
         List<String> relatedKeywordList;
         boolean isGptRelated = false;
         if (chatGptRelatedKeywordListMap.containsKey(keyword)){
-            relatedKeywordList = chatGptRelatedKeywordListMap.get(keyword).getKeywordList();
+            RelatedKeyword relatedKeyword = chatGptRelatedKeywordListMap.get(keyword);
+            relatedKeyword.updateTime(LocalTime.now());
+            relatedKeywordList = relatedKeyword.getKeywordList();
             isGptRelated = true;
         }else{
             chatGPT.findRelatedKeywords(keyword).thenApply(result->chatGptRelatedKeywordListMap.put(keyword, new RelatedKeyword(result, LocalTime.now())));
@@ -162,11 +168,13 @@ public class DestinationSearchServiceImpl implements DestinationSearchService{
 
 ```java
  
-private ResponseFindEDestinationList findEDestinationList(String keyword, Pageable pageable) {
+ private ResponseFindEDestinationList findEDestinationList(String keyword, Pageable pageable) {
         List<String> relatedKeywordList;
         boolean isGptRelated = false;
         if (chatGptRelatedKeywordListMap.containsKey(keyword)){
-            relatedKeywordList = chatGptRelatedKeywordListMap.get(keyword).getKeywordList();
+            RelatedKeyword relatedKeyword = chatGptRelatedKeywordListMap.get(keyword);
+            relatedKeyword.updateTime(LocalTime.now());
+            relatedKeywordList = relatedKeyword.getKeywordList();
             isGptRelated = true;
         }else{
             chatGPT.findRelatedKeywords(keyword).thenApply(result->chatGptRelatedKeywordListMap.put(keyword, new RelatedKeyword(result, LocalTime.now())));
@@ -176,9 +184,10 @@ private ResponseFindEDestinationList findEDestinationList(String keyword, Pageab
         return new ResponseFindEDestinationList(eDestinationList, isGptRelated);
     }
 
+
 ```
 
-elasticsearch로부터 관광지들을 검색하는 부분이다. gpt의 답변을 가져오는 것은 비동기로 실행되기 때문에 클라이언트에게 이를 알리기 위해서 `isGptRelated`가 존재한다. 최종적으로 `EDestinationCustomRepository`에서 `findAllByUserKeywordAndGPTKeywordList`를 호출해 검색을 실행한다.
+elasticsearch로부터 관광지들을 검색하는 부분이다. gpt의 답변을 가져오는 것은 동적으로 실행되기 때문에 클라이언트에게 이를 알리기 위해서 `isGptRelated`가 존재한다. 만약 gpt의 답변이 존재한다면 gpt의 답변을 좀 더 유지시키기 위해서 답변을 가져온 시간을 업데이트해준다. 최종적으로 elasticsearch를 사용한 repository 인`EDestinationCustomRepository`에서 `findAllByUserKeywordAndGPTKeywordList`를 호출해 검색을 실행한다. 
 
 <details>
  <summary>gpt 속도 극복</summary>
@@ -193,7 +202,23 @@ elasticsearch로부터 관광지들을 검색하는 부분이다. gpt의 답변�
 
 ```
 
-먼저 사용자의 쿼리가 들어오면 해당 쿼리가 map에 존재하는지 확인한다. map에 존재한다면 `RelatedKeyword`로 부터 GPT가 답변한 키워드 List들을 반환한다. 반대로 존재하지 않는다면 GPT에 비동기 요청하여 답변을 받아와 map에 넣는다. 때문에 이미 다른 누군가가 같은 쿼리를 하지 않는 이상 처음 사용자의 요청에서는 GPT의 답변의 효과를 보지 못한다. 대신 GPT의 답변이 받아와서 map에 저장된다면 유저가 다음 페이지를 요청하거나 클라이언트로부터 gpt가 반영된 답변(`isGptRelated')을 받을 때까지 요청해야한다. 이로인해 사용자는 처음에는 자신의 쿼리로 단순히 검색한 결과값을 받으며 이후에 gpt가 반영된 결과를 받아 속도를 계선할 수 있다. **추후 radius의 사용을 고려중입니다.**
+먼저 사용자의 쿼리가 들어오면 해당 쿼리가 map에 존재하는지 확인한다. map에 존재한다면 `RelatedKeyword`로 부터 GPT가 답변한 키워드 List들을 반환한다. 반대로 존재하지 않는다면 GPT에 비동기 요청하여 답변을 받아와 map에 넣는다. 때문에 이미 다른 누군가가 같은 쿼리를 하지 않는 이상 처음 사용자의 요청에서는 GPT의 답변의 효과를 보지 못한다. 대신 GPT의 답변을 받아와서 map에 저장된다면 유저가 다음 페이지를 요청하거나 클라이언트로부터 gpt가 반영된 답변(`isGptRelated')을 받을 때까지 요청해야한다. 이로인해 사용자는 처음에는 자신의 쿼리로 단순히 검색한 결과값을 받으며 이후에 gpt가 반영된 결과를 받는다. 대신 속도를 개선할 수 있으며 api 사용을 줄일 수 있다. **추후 radius의 사용을 고려중**
+
+```java
+
+@Scheduled(fixedRate = fixedRate)
+    public void managementMap(){
+        log.info("Scheduled start > resizing the chatGptRelatedKeywordListMap");
+        PriorityQueue<RelatedKeywordWithString> q = new PriorityQueue<>(Comparator.comparing(RelatedKeywordWithString::getRelatedKeyword));
+        chatGptRelatedKeywordListMap.keySet().forEach(c->q.add(new RelatedKeywordWithString(c, chatGptRelatedKeywordListMap.get(c))));
+        while(resizingSize<chatGptRelatedKeywordListMap.size()){
+            chatGptRelatedKeywordListMap.remove(q.poll().getKeyword());
+        }
+    }
+
+```
+
+해당 Map이 너무 커지는 것을 막기 위해서 10분마다 한번씩 가장 최근에 검색된 쿼리들로 정렬하여 오래된 쿼리들을 삭제하여 정해진 개수까지 삭제한다. 때문에 GPT의 답변이 사용되었다면 항상 현재 시간으로 다시 업데이트해줘야한다.
 
 </details>
 
