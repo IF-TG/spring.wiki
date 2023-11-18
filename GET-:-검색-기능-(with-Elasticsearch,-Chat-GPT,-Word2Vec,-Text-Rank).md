@@ -228,7 +228,7 @@ elasticsearch로부터 관광지들을 검색하는 부분이다. gpt의 답변�
  - [elasticsearch](https://github.com/IF-TG/spring/wiki/Elasticsearch-(-spring-data-))
 
 ### Chat GPT
- - [Chat GPT](https://github.com/IF-TG/spring/wiki/_new)
+ - [Chat GPT](https://github.com/IF-TG/spring/wiki/Chat-GPT-%EC%82%AC%EC%9A%A9-(-%EA%B2%80%EC%83%89--%EA%B8%B0%EB%8A%A5-))
 
 ### Text Rank
 
