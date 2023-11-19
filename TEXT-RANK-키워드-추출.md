@@ -110,7 +110,13 @@ public class TextRankImpl implements TextRank{
 
 </details>
 
-### [사용하는 곳](https://github.com/IF-TG/spring/wiki/GET-:-%EA%B2%80%EC%83%89-%EA%B8%B0%EB%8A%A5-(with-Elasticsearch,-Chat-GPT,-Word2Vec,-Text-Rank)
+[사용하는 위치](https://github.com/IF-TG/spring/wiki/GET-:-%EA%B2%80%EC%83%89-%EA%B8%B0%EB%8A%A5-(with-Elasticsearch,-Chat-GPT,-Word2Vec,-Text-Rank))
+
+### Text Rank
+
+ 해당 text rank는 문서에서 키워드를 추출하는 알고리즘이다. 동시출현한 각 단어들이 간선으로 연결되며 해당 단어가 다른 단어들에게 얼마나 더 영향력을 끼치는지가 중요하다. 즉 많은 간선을 가지고 있거나 그러한 영향력이 강한 단어와 연결되어 있으면 점수가 더 높아진다. 그렇게 가장 높은 점수부터 나열하여 최대 10개까지의 단어를 핵심 키워드로 정한다.
+
+### 구현 
 
 경복궁 = [경복궁, 국립, 근정전, 향원정, 때, 대표, 왕궁, 월대, 건물, 세조]
 가쯔야 = [돈까스, 대표, 메뉴, 일식당, 일본식, 위치, 부근, 서울특별시, 매장]
