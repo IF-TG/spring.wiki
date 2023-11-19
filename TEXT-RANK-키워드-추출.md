@@ -1,6 +1,8 @@
 <details>
  <summary>전체 코드</summary>
 
+```java 
+
 @Service
 @Slf4j
 @RequiredArgsConstructor
@@ -104,5 +106,11 @@ public class TextRankImpl implements TextRank{
     }
 }
 
+```
 
 </details>
+
+### [사용하는 곳](https://github.com/IF-TG/spring/wiki/GET-:-%EA%B2%80%EC%83%89-%EA%B8%B0%EB%8A%A5-(with-Elasticsearch,-Chat-GPT,-Word2Vec,-Text-Rank)
+
+경복궁 = [경복궁, 국립, 근정전, 향원정, 때, 대표, 왕궁, 월대, 건물, 세조]
+가쯔야 = [돈까스, 대표, 메뉴, 일식당, 일본식, 위치, 부근, 서울특별시, 매장]
