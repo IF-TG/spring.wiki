@@ -225,6 +225,9 @@ elasticsearch로부터 관광지들을 검색하는 부분이다. gpt의 답변�
 
 
 ### Elasticsearch
+
+ elasitcsearch는 일종의 no sql로 역인덱스를 통해 검색을 용이하게 해준다. 그외에도 분산된 저장 환경에도 알맞으며 Json 형태로 정보를 저장하고 검색한다. 해당 프로젝트에서는 elasticsearch를 검색 기능의 핵심으로 사용하였다. elasticsearch로 검색하는 필드는 `title`, `address`, `info`, `blind info` 가 있으며 정렬과 GPT의 답변과 매칭시키기 위해서 TEXT RANK 로 부터 추출된 키워드들을 `keywordList`에 저장한다. 
+
  - [elasticsearch](https://github.com/IF-TG/spring/wiki/Elasticsearch-(-spring-data-))
 
 ### Chat GPT
@@ -232,6 +235,10 @@ elasticsearch로부터 관광지들을 검색하는 부분이다. gpt의 답변�
 
 ### Text Rank
 
+ 해당 text rank는 문서에서 키워드를 추출하는 알고리즘이다. 
+
 ### Word2Vec
+
+ Text Rank의 성능을 높이기 위해서 사용한 
 
  - [word2vec](https://github.com/IF-TG/spring/wiki/Word2Vec-(skip%E2%80%90gram))
