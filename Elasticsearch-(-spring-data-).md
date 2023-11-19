@@ -187,7 +187,7 @@ private static Query getUserKeywordQuery(String userKeyword) {
                                   q-> q.multiMatch(MultiMatchQuery.of(builder-> 
                                                   builder
                                                           .query(userKeyword)
-                                                          .fields("title^2", "info", "blind_info", "address")
+                                                          .fields("title^2", "info", "blind_info", "address", "keywordList")
                                                           .boost(1.5f)
                                                           .operator(Operator.Or)
                                                           .type(TextQueryType.MostFields)
