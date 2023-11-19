@@ -217,3 +217,145 @@ private static List<Query> getGptKeywordQuery(List<String> gptKeywordList) {
 ```
 
 GPT의 답변을 이용하는 해당 부분은 `NativeQuery`를 사용하여 match 쿼리 List를 만든다. 필드는 text rank<<링크 추가 예정>> 로 추출한 `keywordList`에 검색한다. GPT의 답변이 많을 수 있으므로 (최대 10개) 많은 수의 문서를 검색하는 것은 성능 저하를 일으킬 수 있어 keywordList에 한정했다. 
+
+
+<details>
+ <summary>GPT 답변이 적용되지 않은 쿼리</summary>
+ 
+```json
+
+"Query":{
+   "bool":{
+      "should":[
+         {
+            "multi_match":{
+               "boost":1.5,
+               "fields":[
+                  "title^2",
+                  "info",
+                  "blind_info",
+                  "address"
+               ],
+               "operator":"or",
+               "query":"검색어",
+               "type":"most_fields"
+            }
+         }
+      ]
+   }
+}
+
+```
+
+</details>
+
+<details>
+ <summary>GPT 답변이 적용된 쿼리</summary>
+ 
+```json
+
+"Query":{
+   "bool":{
+      "should":[
+         {
+            "multi_match":{
+               "boost":1.5,
+               "fields":[
+                  "title^2",
+                  "info",
+                  "blind_info",
+                  "address"
+               ],
+               "operator":"or",
+               "query":"검색어",
+               "type":"most_fields"
+            }
+         },
+         {
+            "match":{
+               "keywordList":{
+                  "operator":"or",
+                  "query":"여행"
+               }
+            }
+         },
+         {
+            "match":{
+               "keywordList":{
+                  "operator":"or",
+                  "query":"관광지"
+               }
+            }
+         },
+         {
+            "match":{
+               "keywordList":{
+                  "operator":"or",
+                  "query":"호텔"
+               }
+            }
+         },
+         {
+            "match":{
+               "keywordList":{
+                  "operator":"or",
+                  "query":"음식"
+               }
+            }
+         },
+         {
+            "match":{
+               "keywordList":{
+                  "operator":"or",
+                  "query":"문화"
+               }
+            }
+         },
+         {
+            "match":{
+               "keywordList":{
+                  "operator":"or",
+                  "query":"휴양지"
+               }
+            }
+         },
+         {
+            "match":{
+               "keywordList":{
+                  "operator":"or",
+                  "query":"자연"
+               }
+            }
+         },
+         {
+            "match":{
+               "keywordList":{
+                  "operator":"or",
+                  "query":"역사"
+               }
+            }
+         },
+         {
+            "match":{
+               "keywordList":{
+                  "operator":"or",
+                  "query":"도시"
+               }
+            }
+         },
+         {
+            "match":{
+               "keywordList":{
+                  "operator":"or",
+                  "query":"해변"
+               }
+            }
+         }
+      ]
+   }
+}
+
+```
+
+</details>
+
