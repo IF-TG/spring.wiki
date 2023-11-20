@@ -248,6 +248,6 @@ elasticsearch로부터 관광지들을 검색하는 부분이다. gpt의 답변�
 
 ### Word2Vec
 
- Text Rank의 성능을 높이기 위해서 사용한 
+ Text Rank는 문서의 길이가 어느정도 있어야 성능이 보장된다. 현제 데이터는 한국 관광 공사의 tour api 로 부터 가져온다. 문제는 이 데이터는 각 관광지에 대한 문서는 짧다. 때문에 전체 문서를 학습한 무언가로 text rank 의 성능을 높이고 싶었다. word2vec는 최종적으로 단어를 벡터로 표현하는 것으로서 의미가 비슷한 언어끼리는 코사인 유사도가 커진다. 즉 이 유사도를 TEXT RANK의 연결강도로 사용하여 의미상 가까이 있는 단어들 끼리 더 강한 연결강도를 가진다. 따라서 text rank와 word2vec 로 추출한 키워드들은 서로 비슷한 단어일 가능성이 높고, 해당 여행지는 일종의 클러스터로 간주할 수 있다.
 
  - [word2vec](https://github.com/IF-TG/spring/wiki/Word2Vec-(skip%E2%80%90gram))
