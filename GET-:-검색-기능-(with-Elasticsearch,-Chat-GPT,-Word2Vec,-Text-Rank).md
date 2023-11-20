@@ -244,7 +244,7 @@ elasticsearch로부터 관광지들을 검색하는 부분이다. gpt의 답변�
 
 #### 자세히
 
- - [TEXT RANK](https://github.com/IF-TG/spring/wiki/TEXT-RANK-%ED%82%A4%EC%9B%8C%EB%93%9C-%EC%B6%94%EC%B6%9C/_edit)
+ - [TEXT RANK](https://github.com/IF-TG/spring/wiki/TEXT-RANK-%ED%82%A4%EC%9B%8C%EB%93%9C-%EC%B6%94%EC%B6%9C)
 
 ### Word2Vec
 
