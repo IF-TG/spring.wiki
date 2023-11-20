@@ -189,6 +189,22 @@ public class DestinationSearchServiceImpl implements DestinationSearchService{
 
 elasticsearch로부터 관광지들을 검색하는 부분이다. gpt의 답변을 가져오는 것은 동적으로 실행되기 때문에 클라이언트에게 이를 알리기 위해서 `isGptRelated`가 존재한다. 만약 이미 gpt의 답변이 존재한다면 해당 gpt의 답변을 좀 더 오래 유지시키기 위해서 답변을 가져온 시간을 업데이트해준다. 최종적으로 elasticsearch를 사용한 repository 인`EDestinationCustomRepository`에서 `findAllByUserKeywordAndGPTKeywordList`를 호출해 검색을 실행한다. 
 
+### Elasticsearch
+
+  해당 프로젝트에서는 elasticsearch를 검색 기능의 핵심으로 사용하였다. elasitcsearch는 일종의 no sql로 역인덱스를 통해 검색을 용이하게 해준다. 그외에도 분산된 저장 환경에도 알맞으며 Json 형태로 정보를 저장하고 검색한다. 또한 기본적으로 검색성능을 보장한다. elasticsearch로 검색하는 필드는 `title`, `address`, `info`, `blind info` 가 있다. 검색된 데이터의 정렬과 GPT의 답변을 매칭시키기 위해서 TEXT RANK 로 부터 추출된 키워드들을 `keywordList`에 저장한다. 검색 성능은 단순히 데이터베이스의 Like문을 사용하는 것보다 빠르며 기본적인 사용자의 오타에 반응하고 기본적인 검색성능을 발휘했다. 
+
+#### 자세히
+
+ - [elasticsearch](https://github.com/IF-TG/spring/wiki/Elasticsearch-(-spring-data-))
+
+
+### Chat GPT API
+
+ 사용자의 쿼리로 부터 키워드들을 추론하는 역할을 한다. 예를 들어 사용자가 "나 배고파"라고 요청한다면 GPT는 "음식점", "맛집", "한식", "일식", ... 을 추천한다. 이와 같이 답변한 키워드들을 TEXT RANK에서 추출한 키워드들과 매칭시켜 검색결과를 사용자에게 반환한다. 
+
+###자세히
+ - [Chat GPT](https://github.com/IF-TG/spring/wiki/Chat-GPT-%EC%82%AC%EC%9A%A9-(-%EA%B2%80%EC%83%89--%EA%B8%B0%EB%8A%A5-))
+
 <details>
  <summary><b>gpt 속도 극복</b></summary>
 
@@ -222,23 +238,13 @@ elasticsearch로부터 관광지들을 검색하는 부분이다. gpt의 답변�
 
 </details>
 
+### Text Rank
 
-
-### Elasticsearch
-
-  해당 프로젝트에서는 elasticsearch를 검색 기능의 핵심으로 사용하였다. elasitcsearch는 일종의 no sql로 역인덱스를 통해 검색을 용이하게 해준다. 그외에도 분산된 저장 환경에도 알맞으며 Json 형태로 정보를 저장하고 검색한다. 또한 기본적으로 검색성능을 보장한다. elasticsearch로 검색하는 필드는 `title`, `address`, `info`, `blind info` 가 있다. 검색된 데이터의 정렬과 GPT의 답변을 매칭시키기 위해서 TEXT RANK 로 부터 추출된 키워드들을 `keywordList`에 저장한다. 검색 성능은 단순히 데이터베이스의 Like문을 사용하는 것보다 빠르며 기본적인 사용자의 오타에 반응하고 기본적인 검색성능을 발휘했다. 
+ 해당 text rank는 문서에서 키워드를 추출하는 알고리즘이다. 동시출현한 각 단어들이 간선으로 연결되며 해당 단어가 다른 단어들에게 얼마나 더 영향력을 끼치는지가 중요하다. 즉 많은 간선을 가지고 있거나 그러한 영향력이 강한 단어와 연결되어 있으면 점수가 더 높아진다. 그렇게 가장 높은 점수부터 나열하여 최대 10개까지의 단어를 핵심 키워드로 정한다.
 
 #### 자세히
 
- - [elasticsearch](https://github.com/IF-TG/spring/wiki/Elasticsearch-(-spring-data-))
-
-
-### Chat GPT
- - [Chat GPT](https://github.com/IF-TG/spring/wiki/Chat-GPT-%EC%82%AC%EC%9A%A9-(-%EA%B2%80%EC%83%89--%EA%B8%B0%EB%8A%A5-))
-
-### Text Rank
-
- 해당 text rank는 문서에서 키워드를 추출하는 알고리즘이다. 
+ - [TEXT RANK](https://github.com/IF-TG/spring/wiki/TEXT-RANK-%ED%82%A4%EC%9B%8C%EB%93%9C-%EC%B6%94%EC%B6%9C/_edit)
 
 ### Word2Vec
 
