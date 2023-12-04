@@ -1,6 +1,7 @@
 ### 목표 및 계획🎯
 - Elasticsearch활용한 검색 기능 개선
-- Post, Comment, TravelPlan, Destination, etc... CRUD 개발
+- 기본적인 CRUD 개발
+- 관광지 프리뷰 기능 개발 ( 관광지 추천 기능 )
 ### 프로젝트 협업 과정
  - [Notion (노션 메인 사이트 링크)](https://www.notion.so/d00c55ded166441bb7991ff3a28b4d73)
 ### 주요 기능 구현
