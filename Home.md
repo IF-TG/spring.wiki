@@ -1,7 +1,11 @@
-### 목표 및 계획🎯
-- Elasticsearch활용한 검색 기능 개선
-- 기본적인 CRUD 개발
-- 관광지 프리뷰 기능 개발 ( 관광지 추천 기능 )
+## TravelPlan
+사용자에게 여행지 정보와 커뮤니케이션 환경을 제공하며 최종적으로 여행을 계획할 수 있도록 하는 IOS기반의 애플리케이션입니다. 따라서 Spring 프레임워크를 사용하여 기본적인 CRUD를 제공하며, 사용자가 쾌적하게 사용할 수 있도록 관광지 검색 기능과 관광지 추천 기능을 구현했습니다. 보안에서는 Spring security의 OAuth2Login을 기반으로 사용자가 편리하게 로그인할 수 있도록 제공하였습니다.
+
+### 사용된 기술
+ - Spring, Spring Boot, JPA
+ - Mysql
+ - elasticsearch
+ - redis
 ### 프로젝트 협업 과정
  - [Notion (노션 메인 사이트 링크)](https://www.notion.so/d00c55ded166441bb7991ff3a28b4d73)
 ### 주요 기능 구현
