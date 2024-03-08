@@ -202,12 +202,15 @@ elasticsearch로부터 관광지들을 검색하는 부분이다. gpt의 답변�
 
  사용자의 쿼리로 부터 키워드들을 추론하는 역할을 한다. 예를 들어 사용자가 "나 배고파"라고 요청한다면 GPT는 "음식점", "맛집", "한식", "일식", ... 을 추천한다. 이와 같이 답변한 키워드들을 TEXT RANK에서 추출한 키워드들과 매칭시켜 검색결과를 사용자에게 반환한다. 
 
-### 자세히
+#### 자세히
  - [Chat GPT](https://github.com/IF-TG/spring/wiki/Chat-GPT-%EC%82%AC%EC%9A%A9-(-%EA%B2%80%EC%83%89--%EA%B8%B0%EB%8A%A5-))
 
 <details>
  <summary><b>gpt 속도 극복</b></summary>
-
+<br/>
+<details>
+ <summary>이전 버전</summary>   
+   
 ![image](https://github.com/IF-TG/spring/assets/47065431/2b198867-5e11-4c15-8c98-5abf4aaeaed6)
 
 **GPT 답변은 약 3초의 시간이 걸린다.**
@@ -235,6 +238,7 @@ elasticsearch로부터 관광지들을 검색하는 부분이다. gpt의 답변�
 ```
 
 해당 Map이 너무 커지는 것을 막기 위해서 10분마다 한번씩 가장 최근에 검색된 쿼리들로 정렬하여 오래된 쿼리들을 삭제하여 정해진 개수까지 삭제한다. 때문에 GPT의 답변이 사용되었다면 항상 현재 시간으로 다시 업데이트해줘야한다.
+</details>
 
 </details>
 
