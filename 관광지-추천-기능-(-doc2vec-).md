@@ -319,6 +319,7 @@ public class ShallowNeuralNetwork implements Backpropagation{
 
 </details>
 
+## 구현
 ### DestinationVector
 
 ```java
