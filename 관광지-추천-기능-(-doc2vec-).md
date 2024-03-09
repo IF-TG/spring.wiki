@@ -528,6 +528,70 @@ private double[] getInputVector(LearningBuilder builder, int documentIdx, int ta
 
 ## elasticsearch
 
+`elasticsearch`는 `pv-dm`을 통해 생성한 벡터를 저장하고 `script scrore`쿼리를 통해 코사인 유사도 등, 검색 결과 점수를 조정할 수 있다. 이를 통해 유저 고유 벡터와 코사인 유사도를 가해 점수를 계산하여 사용자의 성향이 비슷한 관광지들을 추천하는데 사용했다. 이때 유저 고유 벡터는 관광지가 가지는 벡터와 같은 크기의 임의로 지정한 작은 값을 가지게 했다. (추후 모니터링 후 변경 가능) 유저 벡터는 관광지를 클릭하면, 즉 `/destination/detail`을 호출하면 비동기로 유저 벡터를 해당 관광지 벡터에 가깝게 조정했다 (변화량) = 0.05*((관광지 벡터)-(유저벡터)). 
 
+<details>
+ <summary>자세히보기</summary>
+
+```java
+
+@Document(indexName = "e_destination")
+@Getter
+@Mapping(mappingPath = "elastic/destination-mapping.json")
+@Setting(settingPath = "elastic/destination-setting.json")
+@AllArgsConstructor
+@Builder
+public class EDestination {
+    @Id
+    private Long id;
+   //생략
+    @Field(type = FieldType.Dense_Vector, dims = 100)
+    private double[] embedding;
+}
+
+```
+`embedding`을 `@Field`을 통해 `DenseVector`로 지정했다. 이는 `dims`의 크기만큼 벡터 데이터를 저장한다. 
+
+```java
+
+private List<EDestination> findByUserVectorAndContentType(String field, double[] userVector, Pageable pageable){
+        Script script = getScript(userVector);
+
+        NativeQuery query = NativeQuery.builder()
+                                       .withQuery(q -> q
+                                               .scriptScore(scriptScoreQueryBuilder -> scriptScoreQueryBuilder
+                                                       .script(script)
+                                                       .query(QueryBuilders.bool().filter(QueryBuilders.term(builder-> builder.field("contentType").value(field))).filter(QueryBuilders.exists(builder -> builder.field("embedding"))).build()._toQuery())
+                                               )
+                                       )
+                                       .withPageable(pageable)
+                                       .build();
+        System.out.println("query = " + query.getQuery().toString());
+        return elasticsearchOperations.search(query, EDestination.class).stream()
+                                      .map(SearchHit::getContent).toList();
+    }
+
+    private Script getScript(double[] userVector){
+        JsonData jsonData;
+        try{
+           jsonData = JsonData.fromJson(new JsonMapper().writeValueAsString(userVector));
+
+        }catch (JsonProcessingException e) {
+            throw new RuntimeException(e);
+        }
+
+
+        return Script.of(
+                builder -> builder.inline(InlineScript.of(inline->
+                        inline.lang(ScriptLanguage.Painless)
+                              .source("cosineSimilarity(params.query_vector, 'embedding') + 1.0")
+                              .params(Collections.singletonMap("query_vector", jsonData)))
+                        )
+        );
+    }
+
+```
+
+</details>
 
 
