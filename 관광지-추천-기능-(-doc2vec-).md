@@ -566,7 +566,6 @@ private List<EDestination> findByUserVectorAndContentType(String field, double[]
                                        )
                                        .withPageable(pageable)
                                        .build();
-        System.out.println("query = " + query.getQuery().toString());
         return elasticsearchOperations.search(query, EDestination.class).stream()
                                       .map(SearchHit::getContent).toList();
     }
@@ -591,6 +590,96 @@ private List<EDestination> findByUserVectorAndContentType(String field, double[]
     }
 
 ```
+
+해당 코드는 엘라스틱서치의 dao로 `NativeQuery`를 사용하여 `script` 쿼리를 작성하였다. 요구사항은 `ContentType` (관광지, 음식점 등) 을 구별하여 추천하는 것이기 때문에 `term` 으로 지정해주었다. 또한 관광지 중 데이터가 매우 적어 (사실상 추천하기 어려운) 벡터를 가지고 있지 않은 관광지에 대해서는 검색하지 않는다. `scriptScore`의 구성은 `Painless`가 사용된다. `elasticsearch`는 json 쿼리이므로 유저의 벡터를 json으로 만들었다. `source`는 계산식과 함께 파라미터를 지정할 수 있다. 코사인 유사도의 결과의 범위는 -1~1인데 elasticsearch는 양의 정수로 점수를 책정하므로 +1해주었다. `NativeQuery`의 params는 `Map<String,JsonData>`를 받는다. 키가는 파라미터의 키로서 `source`에서 지정한 파라미터이다. 해당 `params`에 유저 벡터를 넣어주었다. 
+
+```elasticsearch
+
+{
+    "query":{
+        "script_score":{
+         "query":{
+            "bool":{
+               "filter":[
+                  {
+                     "term":{
+                        "contentType":{
+                           "value":"Sightseeing"
+                        }
+                     }
+                  },
+                  {
+                     "exists":{
+                        "field":"embedding"
+                     }
+                  }
+               ]
+            }
+         },
+         "script":{
+            "params":{
+               "query_vector":[
+                  0.1,
+                  <생략>
+                  0.1
+               ]
+            },
+            "lang":"painless",
+            "source":"cosineSimilarity(params.query_vector, 'embedding') + 1.0"
+         }
+      }
+    }
+}
+
+```
+실제 `elasticsearch`에 보내는 쿼리는 다음과 같다. 
+
+
+```java
+
+@Service
+@Transactional
+@RequiredArgsConstructor
+public class DestinationVectorServiceImpl implements DestinationVectorService{
+    private final EDestinationRepository eDestinationRepository;
+    private final UserVectorRepository userVectorRepository;
+    private final UserVectorService userVectorService;
+    @Async
+    @Override
+    public void updateUserVectorByDestination(Long userId, Long destinationId){
+        EDestination eDestination = eDestinationRepository.findById(destinationId).orElseThrow(() -> new CustomErrorException(StatusCode.NOT_FOUND_CONTENT));
+        UserVector userVector = userVectorRepository.findByUserId(userId).orElseThrow(() -> new CustomErrorException(StatusCode.NOT_FOUND_USER));
+        userVectorService.updateUserVector(userVector, eDestination.getEmbedding());
+    }
+}
+
+```
+
+해당 부분은 유저 벡터를 학습 시키는 부분이다. 유저벡터는 즉시 반영될 필요가 없으므로 @Async를 통해 비동기적으로 처리한다. 
+
+```java
+
+@Override
+    @Transactional
+    public UserVector updateUserVector(UserVector userVector, double[] targetVector){
+        if (!(userVector.getVector().size()==dimension&&targetVector.length==dimension))throw new IllegalArgumentException("Not correct Dims");
+        Map<Integer, Double> newVector = new HashMap<>();
+        for (int i = 0; i < dimension; i++){
+            if (userVector.getVector().containsKey(i)){
+                newVector.put(i, userVector.getVector().get(i) + learnRate * (targetVector[i] - userVector.getVector().get(i)));
+            }else{
+                throw new IllegalArgumentException("Not correct Dims");
+            }
+        }
+        userVector.updateVector(newVector);
+        return userVectorRepository.save(userVector);
+    }
+
+```
+
+해당 부분에서 유저의 벡터를 관광지의 벡터로 조금 움직인다. 현재 `learnRate`는 0.05로 설정했다.
+
+
 
 </details>
 
