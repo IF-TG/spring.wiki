@@ -184,7 +184,6 @@ public class DestinationSearchServiceImpl implements DestinationSearchService{
         return new ResponseFindEDestinationList(eDestinationList, isGptRelated);
     }
 
-
 ```
 
 elasticsearch로부터 관광지들을 검색하는 부분이다. gpt의 답변을 가져오는 것은 동적으로 실행되기 때문에 클라이언트에게 이를 알리기 위해서 `isGptRelated`가 존재한다. 만약 이미 gpt의 답변이 존재한다면 해당 gpt의 답변을 좀 더 오래 유지시키기 위해서 답변을 가져온 시간을 업데이트해준다. 최종적으로 elasticsearch를 사용한 repository 인`EDestinationCustomRepository`에서 `findAllByUserKeywordAndGPTKeywordList`를 호출해 검색을 실행한다. 
@@ -242,8 +241,33 @@ elasticsearch로부터 관광지들을 검색하는 부분이다. gpt의 답변�
 
 ```java
 
+@RequiredArgsConstructor
+@Service
+public class UserKeywordRedisCacheImpl implements UserKeywordRedisCache{
+    private final RedisTemplate<String, List<String>> redisTemplate;
+    private static final String USER_KEYWORD = "k_";
+
+    @Override
+    public List<String> getWordList(String keyword){
+        List<String> wordList = redisTemplate.opsForValue().get(getKey(keyword));
+        if (wordList!=null){
+            redisTemplate.expire(getKey(keyword), 10, TimeUnit.HOURS);
+        }
+        return wordList;
+    }
+
+    @Override
+    public void addWordList(String keyword, List<String> wordList){
+        redisTemplate.opsForValue().set(getKey(keyword), wordList, 10, TimeUnit.HOURS);
+    }
+    private String getKey(String keyword) {
+        return USER_KEYWORD + keyword;
+    }
+}
 
 ```
+
+이제 Redis를 사용하여 사용자의 검색을 저장한다. 기본적인 구조는 <이전 버전>과 동일하지만 만료 시간을 설정하여 해당 요청이 더 이상 요청되지 않은지 10시간이 지나면 만료되도록 구현하였다.
 
 </details>
 
