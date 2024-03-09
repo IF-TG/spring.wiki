@@ -6,14 +6,14 @@
 ## API 명세서
  - [https://travelplan.s3.ap-northeast-2.amazonaws.com/index.html](https://travelplan.s3.ap-northeast-2.amazonaws.com/index.html)
 
-### 사용된 기술
+## 사용된 기술
 - 백엔드: Spring, Spring Boot, Spring Security, JPA, Query dsl
 - 데이터베이스: MySQL
 - 검색 엔진: Elasticsearch
 - 인증 관리: Redis
-### 프로젝트 협업 과정
+## 프로젝트 협업 과정
  - [Notion (노션 메인 사이트 링크)](https://www.notion.so/d00c55ded166441bb7991ff3a28b4d73)
-### 주요 기능 구현
+## 주요 기능 구현
  - [관광지 검색 기능 (word2vec, text rank, chat gpt, elasticsearch)](https://github.com/IF-TG/spring/wiki/GET-:-%EA%B2%80%EC%83%89-%EA%B8%B0%EB%8A%A5-(with-Elasticsearch,-Chat-GPT,-Word2Vec,-Text-Rank))
  - [관광지 추천 기능 (doc2vec)](https://github.com/IF-TG/spring/wiki/%EA%B4%80%EA%B4%91%EC%A7%80-%EC%B6%94%EC%B2%9C-%EA%B8%B0%EB%8A%A5-(-doc2vec-))
  - [OAuth2 Login]
