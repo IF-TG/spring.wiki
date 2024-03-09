@@ -1,6 +1,14 @@
 ## 전체 코드
 
 <details>
+ <summary>이미지</summary>
+
+
+
+</details>
+
+
+<details>
  <summary>관광지 벡터 코드</summary>
 
 ```java
@@ -297,3 +305,17 @@ public class ShallowNeuralNetwork implements Backpropagation{
 ```
 
 </details>
+
+## 개발 배경 및 동기
+
+<details>
+
+### 기존 방식
+`word2vec`와 `text rank`를 이용하여 관광지 검색 기능을 만든 후 이를 통해 관광지 추천 기능을 만들고자 했다. 처음에는 `text rank`로 추출한 키워드들의 `word2vec`상에서의 벡터들로 평균을 구한 값을 해당 관광지의 대표 벡터로 하고자 했다. 이는 `word2vec` 상에서 가까울 수록 `text rank`의 연결 강도가 강해지므로 추출된 키워드들은 벡터 상에서 가까울 것이라고 생각했기 때문이다. 하지만 성능이 그리 좋지 않았다. 추출된 키워드들은 다른 모든 키워드들과 가까운 것이 아니라 2개 이상의 독립된 군집을 가지는 경우가 더 많았고 이를 평균으로 구하기 때문에 성능이 좋지 않았다. 
+
+### 현재 방식
+때문에 기존 `word2vec`를 이용하여 확장된 `doc2vec`, 그 중 `pv-dm`을 사용하였다. `pv-dm`은 문서id 가 포함된 `CBOW`와 상당히 유사하다. 또한 동시에 단어 벡터를 학습하는데 이때 단어의 벡터를 `word2vec`에서 이미 학습된 데이터를 가져와 전이 학습을 시켰다. 적어도 학습 시간이 단축되는 효과를 가질 수 있었다. 이렇게 얻은 `doc2vec`에 대해 유저 고유한 벡터들에 대해 코사인 유사도를 통해 유사한 관광지들을 추천한다. 코사인 유사도를 통해 검색하는 기능은 `elasitcsearch`의 `scriptScore`로 구현하였다. 
+
+</details>
+
+### PV-DM
