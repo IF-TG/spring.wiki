@@ -10,7 +10,7 @@
 - 백엔드: Spring, Spring Boot, Spring Security, JPA, Query dsl
 - 데이터베이스: MySQL
 - 검색 엔진: Elasticsearch
-- 인증 관리: Redis
+- 인증 관리 & 일부 기능 캐시 : Redis
 ## 프로젝트 협업 과정
  - [Notion (노션 메인 사이트 링크)](https://www.notion.so/d00c55ded166441bb7991ff3a28b4d73)
 ## 주요 기능 구현
