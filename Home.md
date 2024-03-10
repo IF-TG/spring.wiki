@@ -18,3 +18,11 @@
  - [관광지 추천 기능 (doc2vec)](https://github.com/IF-TG/spring/wiki/%EA%B4%80%EA%B4%91%EC%A7%80-%EC%B6%94%EC%B2%9C-%EA%B8%B0%EB%8A%A5-(-doc2vec-))
  - [OAuth2 Login](https://github.com/MoonDooo/authentication_server)
  - [게시글 Querydsl 동적 쿼리](https://github.com/IF-TG/spring/wiki/GET-:--Posts,-Query-dsl-%EB%A5%BC-%EC%82%AC%EC%9A%A9%ED%95%9C-%EB%8F%99%EC%A0%81-%EC%BF%BC%EB%A6%AC)
+
+#### 그 외 기능
+ - 스프링 jpa 데이터를 활용한 댓글, 후기, 계획 기본적인 crud
+ - @RestControllerAdvice, @ExceptionHandler를 사용한 예외 처리
+ - 후기, 프로필 이미지 저장, 삭제
+ - 유저 차단 기능
+ - 좋아요, 스크랩 토글 기능
+ - AOP로 임베딩 모델 학습 시간 log 기록 (@Time)
