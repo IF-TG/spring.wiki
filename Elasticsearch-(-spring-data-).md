@@ -77,7 +77,6 @@
 @Mapping(mappingPath = "elastic/destination-mapping.json")
 @Setting(settingPath = "elastic/destination-setting.json")
 @AllArgsConstructor
-@ToString
 @Builder
 public class EDestination {
     @Id
@@ -90,6 +89,9 @@ public class EDestination {
     private String address;
     private Category category;
     private ContentType contentType;
+
+    @Field(type = FieldType.Dense_Vector, dims = 100)
+    private double[] embedding;
 }
 
 ```
