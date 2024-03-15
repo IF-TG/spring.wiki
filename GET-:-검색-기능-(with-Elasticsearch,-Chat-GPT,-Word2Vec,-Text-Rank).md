@@ -168,25 +168,22 @@ public class DestinationSearchServiceImpl implements DestinationSearchService{
 
 ```java
  
- private ResponseFindEDestinationList findEDestinationList(String keyword, Pageable pageable) {
-        List<String> relatedKeywordList;
+private ResponseFindEDestinationList findEDestinationList(String keyword, Pageable pageable) {
         boolean isGptRelated = false;
-        if (chatGptRelatedKeywordListMap.containsKey(keyword)){
-            RelatedKeyword relatedKeyword = chatGptRelatedKeywordListMap.get(keyword);
-            relatedKeyword.updateTime(LocalTime.now());
-            relatedKeywordList = relatedKeyword.getKeywordList();
+        List<String> relatedKeyword = userKeywordRedisCache.getWordList(keyword);
+        if (relatedKeyword != null){
             isGptRelated = true;
         }else{
-            chatGPT.findRelatedKeywords(keyword).thenApply(result->chatGptRelatedKeywordListMap.put(keyword, new RelatedKeyword(result, LocalTime.now())));
-            relatedKeywordList = new ArrayList<>();
+            chatGPT.findRelatedKeywords(keyword).thenAccept(result->userKeywordRedisCache.addWordList(keyword, result));
+            relatedKeyword = new ArrayList<>();
         }
-        List<EDestination> eDestinationList = eDestinationCustomRepository.findAllByUserKeywordAndGPTKeywordList(keyword, relatedKeywordList , pageable);
+        List<EDestination> eDestinationList = eDestinationCustomRepository.findAllByUserKeywordAndGPTKeywordList(keyword, relatedKeyword , pageable);
         return new ResponseFindEDestinationList(eDestinationList, isGptRelated);
     }
 
 ```
 
-elasticsearch로부터 관광지들을 검색하는 부분이다. gpt의 답변을 가져오는 것은 동적으로 실행되기 때문에 클라이언트에게 이를 알리기 위해서 `isGptRelated`가 존재한다. 만약 이미 gpt의 답변이 존재한다면 해당 gpt의 답변을 좀 더 오래 유지시키기 위해서 답변을 가져온 시간을 업데이트해준다. 최종적으로 elasticsearch를 사용한 repository 인`EDestinationCustomRepository`에서 `findAllByUserKeywordAndGPTKeywordList`를 호출해 검색을 실행한다. 
+elasticsearch로부터 관광지들을 검색하는 부분이다. gpt의 답변을 가져오는 것은 비동기로 실행되기 때문에 클라이언트에게 이를 알리기 위해서 `isGptRelated`가 존재한다. 만약 이미 gpt의 답변이 존재한다면 해당 gpt의 답변을 좀 더 오래 유지시키기 위해서 답변을 가져온 시간을 업데이트해준다. 최종적으로 elasticsearch를 사용한 repository 인`EDestinationCustomRepository`에서 `findAllByUserKeywordAndGPTKeywordList`를 호출해 검색을 실행한다. 
 
 ### Elasticsearch
 
