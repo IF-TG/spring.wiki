@@ -5,6 +5,7 @@
 
 ## API 명세서
  - [https://travelplan.s3.ap-northeast-2.amazonaws.com/index.html](https://travelplan.s3.ap-northeast-2.amazonaws.com/index.html)
+ - [docker-compose 팀원용](https://github.com/IF-TG/spring/wiki/docker%E2%80%90compose-(%ED%8C%80%EC%9B%90%EC%9A%A9))
 
 ## 사용된 기술
 - 백엔드: Spring, Spring Boot, Spring Security, JPA, Query dsl
