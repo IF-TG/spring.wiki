@@ -218,7 +218,7 @@ private static List<Query> getGptKeywordQuery(List<String> gptKeywordList) {
 
 ```
 
-GPT의 답변을 이용하는 해당 부분은 `NativeQuery`를 사용하여 match 쿼리 List를 만든다. 필드는 text rank<<링크 추가 예정>> 로 추출한 `keywordList`에 검색한다. GPT의 답변이 많을 수 있으므로 (최대 10개) 많은 수의 문서를 검색하는 것은 성능 저하를 일으킬 수 있어 keywordList에 한정했다. 
+GPT의 답변을 이용하는 해당 부분은 `NativeQuery`를 사용하여 match 쿼리 List를 만든다. 필드는 [text rank](https://github.com/IF-TG/spring/wiki/TEXT-RANK-%ED%82%A4%EC%9B%8C%EB%93%9C-%EC%B6%94%EC%B6%9C) 로 추출한 `keywordList`에 검색한다. GPT의 답변이 많을 수 있으므로 (최대 10개) 많은 수의 문서를 검색하는 것은 성능 저하를 일으킬 수 있어 keywordList에 한정했다. 
 
 
 <details>
