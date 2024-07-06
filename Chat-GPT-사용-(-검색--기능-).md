@@ -27,7 +27,7 @@ public class ChatGPTImpl implements ChatGPT{
 
     @Value("${api.chat_gpt.destination.function}")
     private String function;
-    
+
     private final RestTemplate restTemplate;
 
     @Override
@@ -122,7 +122,23 @@ gpt의 느린 속도를 극복하고자 @Async를 사용하여 비동기적으�
 
 ```java
 
-            chatGPT.findRelatedKeywords(keyword).thenApply(result->chatGptRelatedKeywordListMap.put(keyword, new RelatedKeyword(result, LocalTime.now())));
+    private List<String> getKeywords(String uri, HttpEntity<?> httpEntity) {
+        ResponseGPTDto resultDto = restTemplate.postForObject(uri, httpEntity, ResponseGPTDto.class);
+
+        List<String> keywords = new ArrayList<>();
+        assert resultDto != null;
+        resultDto.getChoices().forEach(
+                choice->
+                {
+                    try {
+                        keywords.addAll(new ObjectMapper().readValue(choice.getMessage().getFunction_call().getArguments(), ResponseArgument.class).getKeywords());
+                    } catch (JsonProcessingException e) {
+                        throw new RuntimeException(e);
+                    }
+                }
+        );
+        return keywords;
+    }
 
 ```
-gpt는 post 형식으로 body 에 내용을 넣어 요청한다. `getHttpHeader`에는 기본적인 헤더 정보와 Secret key를 작성한다. Secret key는 application.yml에 작성하였다. `getHttpBody`는 gpt에게 보낼 명령과 gpt api 형식에 맞게 작성하였다. 
+gpt는 post 형식으로 body 에 내용을 넣어 요청한다. `getHttpHeader`에는 기본적인 헤더 정보와 Secret key를 작성한다. Secret key는 application.yml에 작성하였다. `getHttpBody`는 gpt에게 보낼 명령과 gpt api 형식에 맞게 작성하였다. 이후 RestTemplate를 사용해 응답을 받아오면 해당 키워드들을 `List<String> keywords`에 담아 반환한다.
