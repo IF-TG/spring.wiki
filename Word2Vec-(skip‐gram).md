@@ -436,3 +436,37 @@ softmax의 자연상수 제곱이 double의 범위를 넘어서는 경우가 있
 학습 방칙으로는 오류 역전파를 사용하므로 cross etropy와 softmax를 편미분하면 (출력값)-(타겟값)이다. 이때 타겟값은 현재 타겟인 출력노드를 제외하고는 0이므로 출력노드일때만 1을 빼준다. 연결강도의 종류를 다음과 같이 분류하여 학습할 수 있다.
  - [히든-출력 연결강도] : -(학습률)(히든노드의 출력)*(델타)이고 (히든노드의 출력) = (1인 입력노드간의 연결강도)이므로 `-learnRate*inputHiddenWeight[i][oneHotInput]*delta[j]`
  - [입력-히든 연결강도] : 일반적인 델타 법칙으로 인해 ~~선형함수이므로 활성화함수 미분은 생략~~ (히드노드의 델타)=(출력노드의 델타)*(그 출력노드와 히든노드의 연결강도)의 합이다. 입력노드의 출력은 1로 고정이므로 다음과 같다. `inputHiddenWeight[i][oneHotInput] -= learnRate*hiddenDelta`
+
+```java
+
+    private void normalized(LearningBuilder builder) {
+        double[][] vectors = builder.getWeightBuilder().getInputHiddenWeight();
+        for (double[] vec : vectors){
+            NormalizedVector.normalizedVector(vec);
+        }
+    }
+    
+    public class NormalizedVector {
+    public static void normalizedVector(double[] vector){
+        double norm = 0;
+        for (double v: vector){
+            norm += v*v;
+        }
+        norm = Math.sqrt(norm);
+        if (norm == 0) {
+            throw new IllegalArgumentException("벡터중에 0이 있으면 안됩니다.");
+        }
+        for (int i =0; i<vector.length; i++){
+            vector[i] = vector[i]/norm;
+        }
+    }
+    public static void normalizedVector(double[][] vectors){
+        for (double[] vec : vectors){
+            NormalizedVector.normalizedVector(vec);
+        }
+    }
+}
+
+```
+
+최종적으로 L2 정규화를 통해 벡터의 크기를 1로 만들어 이후의 코사인 유사도 계산에 더 유용하게 만든다.
