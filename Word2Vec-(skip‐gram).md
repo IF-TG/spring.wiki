@@ -1,127 +1,4 @@
 <details>
- <summary>전체 소스코드</summary>
-
-```java
-
-public class Word2Vec2VImpl implements Word2Vec{
-    protected final int DIMENSION = 100;
-    private final double learnRate = 0.005;
-    protected double [][] inputHiddenWeight;
-    private double [][] hiddenOutputWeight;
-    protected final Morpheme morpheme;
-    private final int windowSize = 2;
-    private final int epoch = 20;
-    private Integer size;
-
-    @Autowired
-    public Word2Vec2VImpl(Morpheme morpheme){
-        this.morpheme = morpheme;
-    }
-
-
-    @Override
-    public void initData(){
-        size = morpheme.getWordIdxMap().size();
-        List<String> nounList = morpheme.findAllNounByDestination();
-        initArray();
-        for (int i = 0; i<epoch; i++){
-            System.out.println("w1 > " + hiddenOutputWeight[0][0]);
-            System.out.println("w2 > " + inputHiddenWeight[0][0]);
-            System.out.println("epoch > " + i);
-            learningWeight(nounList);
-        }
-    }
-
-    private void learningWeight(List<String> nounList) {
-        for (int i = 0; i< nounList.size()-windowSize; i++){
-            int startWindow = Math.max(0, i-windowSize);
-            int endWindow = Math.min(nounList.size(), i+windowSize+1);
-            int windowIdx = switch (i) {
-                case 0 -> 0;
-                case 1 -> 1;
-                default -> startWindow+windowSize;
-            };
-            int oneHotInput = morpheme.getIdx(nounList.get(windowIdx));
-            for (int j = startWindow; j<endWindow; j++){
-                if (j == windowIdx) continue;
-                int oneHotOutput = morpheme.getIdx(nounList.get(j));
-                double[] result = forwardPassWithSoftmax(oneHotInput);
-                learn(result, oneHotInput, oneHotOutput);
-            }
-        }
-    }
-
-    private void learn(double[] result, int oneHotInput, int oneHotOutput) {
-        double[] delta = new double[size];
-        for (int i =0; i<size; i++){
-            if (i == oneHotOutput){
-                delta[i] = result[i]-1;
-            }else{
-                delta[i] = result[i];
-            }
-        }
-        for (int i =0; i<DIMENSION; i++){
-            double hiddenDelta = 0;
-            for (int j =0; j<size; j++){
-                hiddenOutputWeight[i][j]-=learnRate*inputHiddenWeight[i][oneHotInput]*delta[j];
-                hiddenDelta += hiddenOutputWeight[i][j]*delta[j];
-            }
-            inputHiddenWeight[i][oneHotInput] -= learnRate*hiddenDelta;
-        }
-    }
-
-    private double[] forwardPass(int oneHotInput) {
-        double[] result = new double[size];
-        for (int i =0; i<DIMENSION; i++){
-            for (int j = 0; j<size; j++){
-                result[j] += inputHiddenWeight[i][oneHotInput]*hiddenOutputWeight[i][j];
-            }
-        }
-        return result;
-    }
-
-    private void initArray() {
-        inputHiddenWeight = new double[DIMENSION][morpheme.getWordIdxMap().size()];
-        hiddenOutputWeight = new double[DIMENSION][morpheme.getWordIdxMap().size()];
-        initArrayToRandom(inputHiddenWeight);
-        initArrayToRandom(hiddenOutputWeight);
-    }
-
-    private void initArrayToRandom(double[][] weightArray) {
-        Random random  = new Random();
-        int size = morpheme.getWordIdxMap().size();
-        for (int i = 0; i < DIMENSION; i++) {
-            for (int j = 0; j < size; j++) {
-                weightArray[i][j] = -0.5 + random.nextDouble();
-            }
-        }
-    }
-
-    public double[] forwardPassWithSoftmax(int oneHotInput){
-        double[] result = forwardPass(oneHotInput);
-        double[] softmax = new double[result.length];
-        double tmp = 0;
-        double max = 0;
-        for (double v : result){
-            if (max<v){
-                max = v;
-            }
-        }
-        for (double v : result) {
-            tmp += Math.exp(v-max);
-        }
-        for (int i =0; i<result.length; i++){
-            softmax[i] = Math.exp(result[i]-max)/tmp;
-        }
-        return softmax;
-    }
-}
-
-```
-
-</details>
-
-<details>
  <summary>이미지</summary>
 
 ![Skip gram](https://github.com/IF-TG/spring/assets/47065431/29e91d49-aade-4b6d-a2d9-104a7d627151)
@@ -137,123 +14,423 @@ word2Vec는 위와 같은 과정을 통해 결과적으로 단어들을 의미�
 
 skip gram은 히든레이어의 활성화함수로 선형함수를 쓰며 출력 레이어에서 softmax를 사용하며 계산의 용이성과 오차가 잘 반영되는 cross-entropy를 사용한다.
 
+    
+<br/>
+<details>
+ <summary>WordVectorInitializer 전체 코드</summary>
+
+
+```java
+
+@Component
+@Slf4j
+public class WordVectorInitializerImpl implements WordVectorInitializer {
+
+    @Value("${nlp.dimension}")
+    protected Integer dimension;
+    @Value("${nlp.word2vec.learnRate}")
+    private Double learnRate;
+    @Value("${nlp.word2vec.window}")
+    private Integer windowSize;
+    @Value("${nlp.word2vec.epoch}")
+    private Integer epoch;
+
+    private final Morpheme morpheme;
+    private final DestinationOverviewNounExtractor de;
+    private final EmbeddingModel em;
+    private final DestinationWordVector destinationWordVector;
+    private final WordVectorFileReader wordVectorFileReader;
+    private final WordVectorFileWriter wordVectorFileWriter;
+
+    public WordVectorInitializerImpl(Morpheme morpheme, DestinationOverviewNounExtractor de, @Qualifier("skipGram") EmbeddingModel em, DestinationWordVector destinationWordVector, WordVectorFileReader wordVectorFileReader, WordVectorFileWriter wordVectorFileWriter) {
+        this.morpheme = morpheme;
+        this.de = de;
+        this.em = em;
+        this.destinationWordVector = destinationWordVector;
+        this.wordVectorFileReader = wordVectorFileReader;
+        this.wordVectorFileWriter = wordVectorFileWriter;
+    }
+
+    @Override
+    @Time
+    public void initDestinationWordVector(){
+        WordVector wordVector = wordVectorFileReader.readWordWeight();
+        if (valid(wordVector)){
+            log.info("파일로부터 연결강도 설정");
+            morpheme.init(wordVector.getMapping());
+            destinationWordVector.initData(
+                    wordVector.getInputHiddenWeight(),
+                    wordVector.getHiddenOutputWeight()
+            );
+        }else{
+            morpheme.init();
+            createWordWeight();
+            wordVectorFileWriter.saveFile();
+        }
+    }
+
+    private boolean valid(WordVector wordVector) {
+        return wordVector != null && morpheme.isValid(wordVector.getMapping()) && wordVector.getDimension() == dimension;
+    }
+
+    private void createWordWeight() {
+        WeightBuilder weightBuilder = learningWeightByEmbeddingModel();
+        destinationWordVector.initData(
+                weightBuilder.getInputHiddenWeight(),
+                weightBuilder.getHiddenOutputWeight()
+        );
+    }
+
+    private WeightBuilder learningWeightByEmbeddingModel() {
+        List<List<String>> nounListGroupByDestination = de.findAllNounGroupByDestination();
+        return em.learningWeight(
+                LearningBuilder.builder()
+                        .learnRate(learnRate)
+                        .epoch(epoch)
+                        .dimension(dimension)
+                        .window(windowSize)
+                        .documentWordList(nounListGroupByDestination)
+                        .build()
+        );
+    }
+}
+
+```
+
+</details>
+
 #### 시작
 
 ```java
 
-@Override
-    public void initData(){
-        size = morpheme.getWordIdxMap().size();
-        List<String> nounList = morpheme.findAllNounByDestination();
-        initArray();
-        for (int i = 0; i<epoch; i++){
-            learningWeight(nounList);
-            System.out.println("w1 > " + hiddenOutputWeight[0][0]);
-            System.out.println("w2 > " + inputHiddenWeight[0][0]);
-            System.out.println("epoch > " + i);
+    @Override
+    @Time
+    public void initDestinationWordVector(){
+        WordVector wordVector = wordVectorFileReader.readWordWeight();
+        if (valid(wordVector)){
+            log.info("파일로부터 연결강도 설정");
+            morpheme.init(wordVector.getMapping());
+            destinationWordVector.initData(
+                    wordVector.getInputHiddenWeight(),
+                    wordVector.getHiddenOutputWeight()
+            );
+        }else{
+            morpheme.init();
+            createWordWeight();
+            wordVectorFileWriter.saveFile();
         }
+    }
+
+    private boolean valid(WordVector wordVector) {
+        return wordVector != null && morpheme.isValid(wordVector.getMapping()) && wordVector.getDimension() == dimension;
     }
 
 ```
 
-~~출력문은 발산 확인용으로 넣었다.~~ 
-morpheme은 komoran 형태소 분석 라이브러리를 사용해 데이터로부터 명사를 모은 사전을 만드는 클래스이다. `initArray()`는 [히든 노드 개수][사전 크기] 크기의 배열 2개를 작은 랜덤값으로 초기화하고 epoch만큼 연결강도를 학습시킨다. 
+word2vec의 연결강도는 다음과 같이 2가지 경우로 나뉜다.
+1. yml에 설정한 해당 파일을 불러와 연결강도를 설정한다. ( 이미 학습된 데이터 )
+2. 학습
+때문에 프로덕션 환경과 테스트 환경을 자유롭게 변경 가능하다.
 
-#### 타겟 노드, 입력 노드 설정
+<br/>
+<details>
+ <summary>skip gram 전체 코드</summary>
 
 ```java
 
-private void learningWeight(List<String> nounList) {
-        for (int i = 0; i< nounList.size()-windowSize; i++){
-            int startWindow = Math.max(0, i-windowSize);
-            int endWindow = Math.min(nounList.size(), i+windowSize+1);
-            int windowIdx = switch (i) {
-                case 0 -> 0;
-                case 1 -> 1;
-                default -> startWindow+windowSize;
-            };
-            int oneHotInput = morpheme.getIdx(nounList.get(windowIdx));
-            for (int j = startWindow; j<endWindow; j++){
-                if (j == windowIdx) continue;
-                int oneHotOutput = morpheme.getIdx(nounList.get(j));
-                double[] result = forwardPassWithSoftmax(oneHotInput);
-                learn(result, oneHotInput, oneHotOutput);
+@Component("skipGram")
+@Slf4j
+@RequiredArgsConstructor
+public class SkipGram implements Word2Vec {
+    private final Morpheme morpheme;
+    private final Backpropagation backpropagation;
+
+    @Override
+    public WeightBuilder learningWeight(LearningBuilder builder) {
+        validWeightBuilder(builder);
+        for (int i = 0; i < builder.getEpoch(); i++) {
+            learn(builder);
+        }
+        normalized(builder);
+        return builder.getWeightBuilder();
+    }
+
+    private void normalized(LearningBuilder builder) {
+        double[][] vectors = builder.getWeightBuilder().getInputHiddenWeight();
+        for (double[] vec : vectors){
+            NormalizedVector.normalizedVector(vec);
+        }
+    }
+
+    @Override
+    public double[] forwardPassWithSoftmax(WeightBuilder weightBuilder, int oneHotInput) {
+        return backpropagation.forwardPassWithSoftmaxForOneHotEncoding(
+                weightBuilder.getInputHiddenWeight(),
+                weightBuilder.getHiddenOutputWeight(),
+                oneHotInput,
+                ActivationFunction.linear()
+        );
+    }
+
+    private void learn(LearningBuilder builder) {
+        for (int i = 0; i< builder.getDocumentWordList().size(); i++){
+            List<String> wordByDocument = builder.getDocumentWordList().get(i);
+            initIdxAndBackpropagation(builder, wordByDocument);
+        }
+    }
+
+    private void initIdxAndBackpropagation(LearningBuilder builder, List<String> wordByDocument) {
+        for (int windowIdx = 0; windowIdx< wordByDocument.size(); windowIdx++){
+            int oneHotInput = getOneHotIdx(wordByDocument.get(windowIdx));
+            int startWindow = Math.max(0, windowIdx- builder.getWindow());
+            int endWindow = Math.min(wordByDocument.size(), windowIdx+ builder.getWindow()+1);
+            for (int k = startWindow; k< endWindow; k++){
+                if (k == windowIdx) continue;
+                int oneHotOutput = getOneHotIdx(wordByDocument.get(k));
+                double[] result = forwardPassWithSoftmax(builder.getWeightBuilder(), oneHotInput);
+                learnByBackpropagation(builder, oneHotInput, oneHotOutput, result);
+            }
+        }
+    }
+
+    private int getOneHotIdx(String s) {
+        return morpheme.getIdx(s);
+    }
+
+    private void learnByBackpropagation(LearningBuilder builder, int oneHotInput, int oneHotOutput, double[] result) {
+
+        backpropagation.learnForOneHotEncodingWithSoftmax(
+                builder.getWeightBuilder().getInputHiddenWeight(),
+                builder.getWeightBuilder().getHiddenOutputWeight(),
+                builder.getLearnRate(),
+                result,
+                oneHotInput,
+                oneHotOutput,
+                ActivationFunctionDifferential.linear()
+        );
+
+    }
+
+    public void validWeightBuilder(LearningBuilder builder) {
+        if (builder.getWeightBuilder()==null){
+            initWeightBuilder(builder);
+        }else{
+            if (builder.getWeightBuilder().getHiddenOutputWeight()==null|| builder.getWeightBuilder().getInputHiddenWeight()==null){
+                initWeightBuilder(builder);
+            }
+        }
+    }
+
+    private void initWeightBuilder(LearningBuilder builder) {
+        WeightBuilder weightBuilder = initParameter(builder);
+        builder.setWeightBuilder(weightBuilder);
+    }
+    private WeightBuilder initParameter(LearningBuilder builder) {
+        double[][] inputHiddenWeight = InitArray.initArrayToRandom(morpheme.getWordIdxMap().size(), builder.getDimension());
+        double[][] hiddenOutputWeight = InitArray.initArrayToRandom(builder.getDimension(), morpheme.getWordIdxMap().size());
+        return WeightBuilder
+                .builder()
+                .inputHiddenWeight(inputHiddenWeight)
+                .hiddenOutputWeight(hiddenOutputWeight)
+                .build();
+    }
+    
+}
+
+```
+
+</details>
+
+#### learning weight
+
+```java
+
+    @Override
+    public WeightBuilder learningWeight(LearningBuilder builder) {
+        validWeightBuilder(builder);
+        for (int i = 0; i < builder.getEpoch(); i++) {
+            learn(builder);
+        }
+        normalized(builder);
+        return builder.getWeightBuilder();
+    }
+
+```
+먼저 학습하고자하는 `LearningBuilder`이 학습 가능한 상태인지 확인한다. 확인된다면 에포크만큼 학습시킨다. 이후 정규화를 시켜 최종적으로 학습된 연결강도를 반환한다.
+
+#### learn&initIdxAndBackpropagation
+
+```java
+
+    private void learn(LearningBuilder builder) {
+        for (int i = 0; i< builder.getDocumentWordList().size(); i++){
+            List<String> wordByDocument = builder.getDocumentWordList().get(i);
+            initIdxAndBackpropagation(builder, wordByDocument);
+        }
+    }
+    private void initIdxAndBackpropagation(LearningBuilder builder, List<String> wordByDocument) {
+        for (int windowIdx = 0; windowIdx< wordByDocument.size(); windowIdx++){
+            int oneHotInput = getOneHotIdx(wordByDocument.get(windowIdx));
+            int startWindow = Math.max(0, windowIdx- builder.getWindow());
+            int endWindow = Math.min(wordByDocument.size(), windowIdx+ builder.getWindow()+1);
+            for (int k = startWindow; k< endWindow; k++){
+                if (k == windowIdx) continue;
+                int oneHotOutput = getOneHotIdx(wordByDocument.get(k));
+                double[] result = forwardPassWithSoftmax(builder.getWeightBuilder(), oneHotInput);
+                learnByBackpropagation(builder, oneHotInput, oneHotOutput, result);
             }
         }
     }
 
 ```
 
-window 범위, 중심 단어 인덱스, 타겟값을 설정하여 계산함수 `forwardPassWithSoftmax`에 보낸다. 해당 메소드의 출력으로 데이터로부터 추출된 사전 크기(=출력노드 개수) 의 결과값이다. 해당 결과가와 타겟 단어 인덱스, 중심 단어 인덱스를 이용해 학습시킨다.
+`LearnBuilder` 의 DocumentWordList는 현재 학습시키고자 하는 문서의 순서화된 문자열들이 담겨있다. 이후 현재 중심이되는 `windowIdx`에 해당하는 입력노드 인덱스 `oneHotInput` 와 그 주변 단어에 해당하는 인덱스를 `oneHotOutput` 을 순방향 신경망을 통해 계산한다. 이때 생겨난 result는 다시 역전파를 통해 `Learningbuilder`를 학습시킨다.
 
-#### softmax
+#### 순전파
 
 ```java
 
-public double[] forwardPassWithSoftmax(int oneHotInput){
-        double[] result = forwardPass(oneHotInput);
-        double[] softmax = new double[result.length];
-        double tmp = 0;
-        double max = 0;
-        for (double v : result){
-            if (max<v){
-                max = v;
-            }
-        }
-        for (double v : result) {
-            tmp += Math.exp(v-max);
-        }
-        for (int i =0; i<result.length; i++){
-            softmax[i] = Math.exp(result[i]-max)/tmp;
-        }
-        return softmax;
+    @Override
+    public double[] forwardPassWithSoftmax(WeightBuilder weightBuilder, int oneHotInput) {
+        return backpropagation.forwardPassWithSoftmaxForOneHotEncoding(
+                weightBuilder.getInputHiddenWeight(),
+                weightBuilder.getHiddenOutputWeight(),
+                oneHotInput,
+                ActivationFunction.linear()
+        );
     }
 
-```
-
-해당 메소드는 `forward`메소드의 결과값에 softmax를 수행하는 함수이다. 자연상수에 제곱하는 연산이 필요하기 때문에 값이 넘어갈 수 있어 모든 값들을 최대 값으로 빼준 후 계산했다. softmax는 자연상수에 해당 출력 노드의 출력값 제곱한 것을 모든 출력노드에 대해 지수상수 제곱을 더해 나눈 것이다. 따라서 결과는 0과 1사이의 값이며 모든 출력을 더하면 1이다.
-
-#### 출력
-
-```java
-
-private double[] forwardPass(int oneHotInput) {
+    //Backpropagation - ShallowNeuralNetwork 클래스
+    @Override
+    public double[] forwardPassWithSoftmaxForOneHotEncoding(
+            double[][] inputHiddenWeight,
+            double[][] hiddenOutputWeight,
+            int oneHotInput,
+            Function<Double, Double> activationFunc) {
+        double[] result = forwardPassForOneHotEncoding(inputHiddenWeight, hiddenOutputWeight, oneHotInput, activationFunc);
+        return ActivationFunction.softmaxArray().apply(result);
+    }
+    private static double[] forwardPassForOneHotEncoding(
+            double[][] inputHiddenWeight,
+            double[][] hiddenOutputWeight,
+            int oneHotInput,
+            Function<Double, Double> activationFunc) {
+        int size = hiddenOutputWeight[0].length;
+        int dimension = inputHiddenWeight[0].length;
         double[] result = new double[size];
-        for (int i =0; i<DIMENSION; i++){
+        for (int i = 0; i<dimension; i++){
             for (int j = 0; j<size; j++){
-                result[j] += inputHiddenWeight[i][oneHotInput]*hiddenOutputWeight[i][j];
+                result[j] += activationFunc.apply(inputHiddenWeight[oneHotInput][i])*hiddenOutputWeight[i][j];
             }
         }
         return result;
     }
 
 ```
+재사용성을 높이기 위해서 히든노드의 활성화함수를 함수형 인터페이스로 구현하였다. 하지만 skip-gram인 경우 벡터의 표현식을 늘리기 위해서 기본적으로 선형 함수를 사용하며 히든노드가 1계층이므로 사실상 입력노드와 히든노드의 행렬 곱이다. 이후 `ActivationFunction`의 `softmax`를 출력 노드의 활성화함수로 사용하여 최종적으로 result를 만들어낸다. 이때 `ActivationFunction`의 구현은 다음과 같다.
 
-출력노드의 활성화함수를 거치기 전 (출력노드의 입력)이다. 히든레이어의 활성화함수는 선형함수이므로 생략가능하며, 원-핫 인코딩이므로 입력 노드 하나를 제외하고는 0이다. 즉 히든 노드의 출력은 1인 입력노드 간의 연결강도이다. 때문에 임의의 출력노드의 입력은, (모든 히든노드 간의 연결강도)*(그 히든노드와 입력 노드간의 연결강도)를 모두 더한 것이다.
+```java
+
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
+public final class ActivationFunction {
+    public static Function<double[], double[]> softmaxArray(){
+        return input->{
+            double[] softmax = new double[input.length];
+            double max = getMax(input);
+            double exp = getExp(input, max);
+            for (int i = 0; i< input.length; i++){
+                softmax[i] = Math.exp(input[i]-max)/exp;
+            }
+            return softmax;
+        };
+    }
+
+    public static Function<Double, Double> linear(){
+        return input->input;
+    }
+
+    private static double getExp(double[] result, double max) {
+        double tmp = 0;
+        for (double v : result) {
+            tmp += Math.exp(v- max);
+        }
+        return tmp;
+    }
+
+    private static double getMax(double[] result) {
+        return Arrays.stream(result).max().orElse(Double.NEGATIVE_INFINITY);
+    }
+}
+
+```
+
+softmax의 자연상수 제곱이 double의 범위를 넘어서는 경우가 있으므로 최대값을 빼서 계산하였다.
 
 #### 학습
 
 ```java
 
-private void learn(double[] result, int oneHotInput, int oneHotOutput) {
-        double[] delta = new double[size];
-        for (int i =0; i<size; i++){
+    private void learn(LearningBuilder builder) {
+        for (int i = 0; i< builder.getDocumentWordList().size(); i++){
+            List<String> wordByDocument = builder.getDocumentWordList().get(i);
+            initIdxAndBackpropagation(builder, wordByDocument);
+        }
+    }
+
+    private void initIdxAndBackpropagation(LearningBuilder builder, List<String> wordByDocument) {
+        for (int windowIdx = 0; windowIdx< wordByDocument.size(); windowIdx++){
+            int oneHotInput = getOneHotIdx(wordByDocument.get(windowIdx));
+            int startWindow = Math.max(0, windowIdx- builder.getWindow());
+            int endWindow = Math.min(wordByDocument.size(), windowIdx+ builder.getWindow()+1);
+            for (int k = startWindow; k< endWindow; k++){
+                if (k == windowIdx) continue;
+                int oneHotOutput = getOneHotIdx(wordByDocument.get(k));
+                double[] result = forwardPassWithSoftmax(builder.getWeightBuilder(), oneHotInput);
+                learnByBackpropagation(builder, oneHotInput, oneHotOutput, result);
+            }
+        }
+    }
+
+    private void learnByBackpropagation(LearningBuilder builder, int oneHotInput, int oneHotOutput, double[] result) {
+        backpropagation.learnForOneHotEncodingWithSoftmax(
+                builder.getWeightBuilder().getInputHiddenWeight(),
+                builder.getWeightBuilder().getHiddenOutputWeight(),
+                builder.getLearnRate(),
+                result,
+                oneHotInput,
+                oneHotOutput,
+                ActivationFunctionDifferential.linear()
+        );
+    }
+   //Backpropagation - ShallowNeuralNetwork 클래스
+    @Override
+    public void learnForOneHotEncodingWithSoftmax(
+            double[][] inputHiddenWeight,
+            double[][] hiddenOutputWeight,
+            Double learnRate,
+            double[] result,
+            int oneHotInput,
+            int oneHotOutput,
+            Function<Double, Double> activationFunctionDifferential) {
+        double[] delta = new double[result.length];
+        for (int i =0; i<result.length; i++){
             if (i == oneHotOutput){
                 delta[i] = result[i]-1;
             }else{
                 delta[i] = result[i];
             }
         }
-        for (int i =0; i<DIMENSION; i++){
+        for (int i =0; i<inputHiddenWeight[0].length; i++){
             double hiddenDelta = 0;
-            for (int j =0; j<size; j++){
-                hiddenOutputWeight[i][j]-=learnRate*inputHiddenWeight[i][oneHotInput]*delta[j];
+            for (int j =0; j<result.length; j++){
+                hiddenOutputWeight[i][j]-=learnRate*inputHiddenWeight[oneHotInput][i]*delta[j];
                 hiddenDelta += hiddenOutputWeight[i][j]*delta[j];
             }
-            inputHiddenWeight[i][oneHotInput] -= learnRate*hiddenDelta;
+            hiddenDelta *= activationFunctionDifferential.apply(inputHiddenWeight[oneHotInput][i]);
+            inputHiddenWeight[oneHotInput][i] -= learnRate*hiddenDelta;
         }
     }
-
+ 
 ```
 
 학습 방칙으로는 오류 역전파를 사용하므로 cross etropy와 softmax를 편미분하면 (출력값)-(타겟값)이다. 이때 타겟값은 현재 타겟인 출력노드를 제외하고는 0이므로 출력노드일때만 1을 빼준다. 연결강도의 종류를 다음과 같이 분류하여 학습할 수 있다.
