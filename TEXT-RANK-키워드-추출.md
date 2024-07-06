@@ -3,15 +3,19 @@
 
 ```java 
 
-@Service
+@Component
 @Slf4j
 @RequiredArgsConstructor
 public class TextRankImpl implements TextRank{
     private final Morpheme morpheme;
     private final TextRankWeight textRankWeight;
-    private final int windowSize = 2;
-    private final double epsilon = 0.0001;
-    private final double d = 0.85;
+
+    @Value("${nlp.textrank.window}")
+    private Integer windowSize;
+    @Value("${nlp.epsilon}")
+    private Double epsilon;
+    @Value("${nlp.textrank.d}")
+    private Double d;
 
 
     @Override
@@ -89,7 +93,7 @@ public class TextRankImpl implements TextRank{
                 int idxB = j;
                 String s1 = wordIdxMap.keySet().stream().filter(k-> wordIdxMap.get(k)==idxA).findFirst().orElseThrow(()->new NoSuchElementException("NoSuchElementException"));
                 String s2 = wordIdxMap.keySet().stream().filter(k-> wordIdxMap.get(k)==idxB).findFirst().orElseThrow(()->new NoSuchElementException("NoSuchElementException"));
-                link[i][j] *= Math.max(0, textRankWeight.getScore(s1, s2));
+                link[i][j] *= textRankWeight.getScore(s1, s2)+1.0;
             }
         }
     }
@@ -115,17 +119,17 @@ public class TextRankImpl implements TextRank{
 
 ```java
 
-@Override
+    @Override
     public List<String> textRank(String text){
-        List<String> noneByText = new ArrayList<>(morpheme.getNounByString(text));
-        Map<String, Integer> wordIdxMap = getInputTextDictionary(noneByText);
-        double[][] link = new double[wordIdxMap.size()][wordIdxMap.size()];
-        double[] point = new double[wordIdxMap.size()];
-        Arrays.fill(point, 1);
-        initLink(noneByText, wordIdxMap, link);
-        initWeight(wordIdxMap, link);
-        calculating(link, point);
-        return getResultKeywordList(wordIdxMap, point);
+        List<String> noneByText = new ArrayList<>(morpheme.getNounByString(text)); //1
+        Map<String, Integer> wordIdxMap = getInputTextDictionary(noneByText); //2
+        double[][] link = new double[wordIdxMap.size()][wordIdxMap.size()]; //3
+        double[] point = new double[wordIdxMap.size()]; //4
+        Arrays.fill(point, 1); //4
+        initLink(noneByText, wordIdxMap, link); //5
+        initWeight(wordIdxMap, link); //5
+        calculating(link, point); //6
+        return getResultKeywordList(wordIdxMap, point); //7
     }
 
 ```
@@ -142,7 +146,7 @@ public class TextRankImpl implements TextRank{
 
 ```java
 
-private void initLink(List<String> noneByText, Map<String, Integer> wordIdxMap, double[][] link) {
+    private void initLink(List<String> noneByText, Map<String, Integer> wordIdxMap, double[][] link) {
         for (int i = 0; i< noneByText.size()-windowSize; i++){
             int startWindow = Math.max(0, i-windowSize);
             int endWindow = Math.min(noneByText.size(), i+windowSize+1);
@@ -169,7 +173,7 @@ text rank는 동시출현한 단어들 끼리 간선으로 연결한다. 이때 
 
 ``` java
 
-private void initWeight(Map<String, Integer> wordIdxMap, double[][] link) {
+    private void initWeight(Map<String, Integer> wordIdxMap, double[][] link) {
         int inputTextDictionarySize= wordIdxMap.size();
         for (int i = 0; i< inputTextDictionarySize; i++){
             for (int j = 0; j< inputTextDictionarySize; j++){
@@ -178,7 +182,7 @@ private void initWeight(Map<String, Integer> wordIdxMap, double[][] link) {
                 int idxB = j;
                 String s1 = wordIdxMap.keySet().stream().filter(k-> wordIdxMap.get(k)==idxA).findFirst().orElseThrow(()->new NoSuchElementException("NoSuchElementException"));
                 String s2 = wordIdxMap.keySet().stream().filter(k-> wordIdxMap.get(k)==idxB).findFirst().orElseThrow(()->new NoSuchElementException("NoSuchElementException"));
-                link[i][j] *= Math.max(0, textRankWeight.getScore(s1, s2));
+                link[i][j] *= textRankWeight.getScore(s1, s2)+1.0;
             }
         }
     }
@@ -191,7 +195,7 @@ private void initWeight(Map<String, Integer> wordIdxMap, double[][] link) {
 
 ```java
 
- private void calculating(double[][] link, double[] point) {
+    private void calculating(double[][] link, double[] point) {
         double threshold = 1;
         int size = point.length;
         while(epsilon<threshold){
