@@ -2,14 +2,18 @@
 
 ```java
     @GetMapping()
-    public Result<List<PostWithThumbnailDto>> getPostListWithCategory(
-            @RequestParam int page,
-            @RequestParam int perPage,
+    public ResponseEntity<Result<List<PostWithThumbnailDto>>> getPostListWithCategory(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int perPage,
             @RequestParam OrderMethod orderMethod,
             @RequestParam MainCategory mainCategory,
-            @RequestParam String subCategory,
-            @RequestParam Long userId) throws IllegalAccessException {
-        return new Result<>(postService.findAllPostWithPostRequestDto(new RequestPostListDto(page, perPage, orderMethod, mainCategory, subCategory, userId)));
+            @RequestParam @Nullable String subCategory,
+            @AuthenticationUser Optional<Long> userId) throws IllegalAccessException {
+        if (userId.isPresent()){
+            return Result.isSuccess(postService.findAllPostWithPostRequestDto(userId.get(), new RequestPostListDto(page, perPage, orderMethod, mainCategory, subCategory)));
+        }else{
+            return Result.isSuccess(postService.findAllPostWithPostRequestDto(new RequestPostListDto(page, perPage, orderMethod, mainCategory, subCategory)));
+        }
     }
 ```
  컨트롤러에서 받고 있는 정보는 다음과 같다. MainCategory 는 `ORIGINAL`, `SEASON`, `REGION`, `THEME`, `COMPANION`이 있으며 이 카테고리 마다 subCategory가 있다.
